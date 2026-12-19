@@ -1,0 +1,145 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AlphaLens · Ten steps</title><style>
+body{font:17px/1.55 system-ui;color:#19273b;background:#f4f6fa;max-width:830px;margin:auto;padding:4vw}h1{font-size:clamp(29px,5vw,44px);line-height:1.1;margin:10px 0 24px;letter-spacing:-1px}small{letter-spacing:2px;font-weight:700}nav{display:flex;gap:8px;flex-wrap:wrap}a,b{background:var(--c);color:white;font-weight:700;border-radius:9px;padding:6px 12px;text-decoration:none;font-size:15px}section{background:white;border-radius:13px;border-left:6px solid var(--c);padding:22px;margin:20px 0;scroll-margin:20px}h2{display:flex;align-items:center;gap:12px;font-size:22px;line-height:1.25;margin:0}h2,summary{color:var(--c)}aside{background:color-mix(in srgb,var(--c) 7%,white);padding:12px 16px;border-radius:8px}summary{cursor:pointer;font-weight:650;font-size:15px;margin-top:15px}pre{background:#132135;color:#e1edff;overflow:auto;padding:16px;border-radius:10px;font:14px/1.65 Consolas,monospace}footer{font-size:14px;color:#526480}</style><small>ALPHALENS　 /　 PYTHON WALKTHROUGH</small><h1>From stock prices to a trading decision</h1><style>section{margin:0}section+section{margin-top:46px;position:relative}section+section:before{content:"↓";position:absolute;top:-45px;left:48%;font-size:27px;color:#536583}pre{white-space:pre-wrap;overflow-wrap:anywhere}summary{padding:6px 0}nav{margin-bottom:24px}p span{color:var(--c);font-weight:bold}details p{font-size:16px}b{min-width:19px;text-align:center}</style><nav><a style="--c:#2255b6" title="Yahoo Finance" href="#step1">1</a><a style="--c:#7139b9" title="Historical JSON datasets" href="#step2">2</a><a style="--c:#a8236a" title="Data cleaning using Python" href="#step3">3</a><a style="--c:#b23725" title="Mathematical feature engineering" href="#step4">4</a><a style="--c:#925900" title="Ridge Regression ML training" href="#step5">5</a><a style="--c:#157342" title="Future return prediction" href="#step6">6</a><a style="--c:#006f78" title="Trading algorithm" href="#step7">7</a><a style="--c:#424cad" title="Simulated buying and selling" href="#step8">8</a><a style="--c:#923378" title="Profit, loss and risk calculation" href="#step9">9</a><a style="--c:#195884" title="Dashboard" href="#step10">10</a></nav><section style="--c:#2255b6" id="step1"><h2><b>1</b>Yahoo Finance</h2><p><span>#</span> Used the free Yahoo Finance API to download five years of daily historical data for five Indian stocks.</p><details><summary>How it works + code</summary><p>The initial download used Yahoo’s unofficial chart endpoint. The ticker identifies the stock, range=5y selects five years and interval=1d requests one bar per trading day. Python called curl and decoded its response with json.loads. The app now defaults to offline mode.</p><pre># app.py · lines 24–28
+url = &#x27;https://query1.finance.yahoo.com/v8/finance/chart/&#x27;+symbol.replace(&#x27;&amp;&#x27;,&#x27;%26&#x27;)+&#x27;?range=5y&amp;interval=1d&#x27;
+raw = subprocess.check_output([&#x27;curl.exe&#x27; if __import__(&#x27;os&#x27;).name==&#x27;nt&#x27; else &#x27;curl&#x27;,&#x27;-fsS&#x27;,&#x27;--max-time&#x27;,&#x27;12&#x27;,&#x27;-A&#x27;,&#x27;Mozilla/5.0&#x27;,url])
+data = json.loads(raw)[&#x27;chart&#x27;][&#x27;result&#x27;][0]
+assert data[&#x27;meta&#x27;][&#x27;symbol&#x27;]==symbol and len(data[&#x27;timestamp&#x27;])&gt;300
+path.write_bytes(raw)
+</pre></details></section><section style="--c:#7139b9" id="step2"><h2><b>2</b>Historical JSON datasets</h2><p><span>#</span> Stored stock prices locally in JSON files containing timestamps, open, high, low, close and trading volume.</p><details><summary>How it works + code</summary><p>Each stock has a file such as cache/RELIANCE.NS.json. The timestamp and price arrays share the same index. For example, timestamp[0] and quote.open[0] refer to the same session. The models use open and close prices.</p><pre># app.py · lines 15–16
+path = Path(&#x27;cache&#x27;,symbol+&#x27;.json&#x27;)
+path.parent.mkdir(exist_ok=True)
+</pre><pre># app.py · lines 28–28
+path.write_bytes(raw)
+</pre><pre># app.py · lines 34–36
+r = json.loads(path.read_bytes())[&#x27;chart&#x27;][&#x27;result&#x27;][0]
+m = r[&#x27;meta&#x27;]
+q = r[&#x27;indicators&#x27;][&#x27;quote&#x27;][0]
+</pre></details></section><section style="--c:#a8236a" id="step3"><h2><b>3</b>Data cleaning using Python</h2><p><span>#</span> Converted timestamps into dates, removed incomplete records, sorted data chronologically and validated prices and duplicates.</p><details><summary>How it works + code</summary><p>datetime.fromtimestamp converts seconds since the Unix epoch into Indian time. Calling .date() drops the time. For example, 1704067200 becomes 1 January 2024 in India. zip pairs each timestamp with its open and close. Missing pairs are skipped. Duplicate dates or invalid prices raise an error.</p><pre># app.py · lines 8–10
+IST = timezone(timedelta(hours=5, minutes=30))
+def local(t):
+    return datetime.fromtimestamp(t, IST)
+</pre><pre># app.py · lines 37–43
+rows = []
+now = datetime.now(IST)
+for t,o,c in zip(r[&#x27;timestamp&#x27;],q[&#x27;open&#x27;],q[&#x27;close&#x27;]):
+    day = local(t).date()
+    if day &lt; now.date() or (day==now.date() and now.hour&gt;=16):
+        if o and c:
+            rows.append((day.isoformat(),o,c))
+</pre><pre># app.py · lines 51–56
+dates,op,cl = zip(*sorted(rows))
+if len(set(dates))!=len(dates):
+    raise ValueError(&#x27;Duplicate dates&#x27;)
+o,c = np.array([op,cl],float)
+if not np.isfinite([o,c]).all() or min(o.min(),c.min())&lt;=0:
+    raise ValueError(&#x27;Prices must be finite and positive.&#x27;)
+</pre></details></section><section style="--c:#b23725" id="step4"><h2><b>4</b>Mathematical feature engineering</h2><p><span>#</span> Converted raw stock prices into meaningful ML inputs such as historical returns, momentum, volatility and moving averages.</p><details><summary>How it works + code</summary><p>If a stock rises from ₹100 to ₹105, its return is 105 ÷ 100 − 1 = 5%. The one-day model repeats this calculation over 1, 5, 10 and 20 sessions, then adds intraday return and 20-session volatility. Each row of x describes one day. The five-session model also measures distance from the 50-session average.</p><pre># app.py · lines 58–61
+i = np.arange(20,len(c))
+ret = c[1:]/c[:-1]-1
+x = np.column_stack([c[i]/c[i-k]-1 for k in (1,5,10,20)]+
+    [c[i]/o[i]-1, np.lib.stride_tricks.sliding_window_view(ret,20).std(axis=1)])
+</pre><pre># strategy.py · lines 34–40
+t = np.arange(LOOKBACK-1, len(close))
+ma = sliding_window_view(close, LOOKBACK).mean(1)
+trend = close[t]/ma-1
+dip = close[t]/close[t-3]-1
+volatility = sliding_window_view(np.diff(np.log(close)),20).std(1)
+x = np.column_stack([trend, dip, close[t]/close[t-20]-1,
+                     close[t]/op[t]-1, volatility[t-20], trend*dip])
+</pre></details></section><section style="--c:#925900" id="step5"><h2><b>5</b>Ridge Regression ML training</h2><p><span>#</span> Trained a supervised machine learning model to learn the relationship between historical features and future returns. Used regularization to reduce overfitting and walk-forward validation to prevent future data leakage.</p><details><summary>How it works + code</summary><p>Each feature row is paired with a known outcome in y. We standardize inputs using training data only. Ridge learns a weight for each input, with a penalty of 100 on squared weights. The one-day model starts with 252 examples and predicts 21 sessions at a time. The separate five-session model refits at each setup using only trades whose outcomes are already known.</p><pre># app.py · lines 62–70
+y = np.column_stack((ret[20:],c[21:]/o[21:]-1))
+def predict(n,end):
+    train = x[:n]
+    scale = train.std(0).clip(1e-8)
+    z = (train-train.mean(0))/scale
+    w = np.linalg.solve(z.T@z+100*np.eye(z.shape[1]),z.T@y[:n])
+    return y[:n].mean(0)+(x[n:end]-train.mean(0))/scale@w
+start = 252
+pred = np.vstack([predict(j,min(j+21,len(y))) for j in range(start,len(y),21)])
+</pre><pre># strategy.py · lines 10–18
+def score(features, outcomes, index):
+    &quot;&quot;&quot;At signal close t, the last observable label is for signal t-5.&quot;&quot;&quot;
+    n = index - HOLD + 1
+    train, target = features[:n], outcomes[:n]
+    center, scale = train.mean(0), train.std(0).clip(1e-8)
+    z = (train - center) / scale
+    weights = np.linalg.solve(z.T @ z + 100 * np.eye(z.shape[1]), z.T @ (target - target.mean()))
+    return float(
+        target.mean() + ((features[index] - center) / scale) @ weights)
+</pre></details></section><section style="--c:#157342" id="step6"><h2><b>6</b>Future return prediction</h2><p><span>#</span> Used the trained model to predict the next day's closing price, intraday return and expected five-session return.</p><details><summary>How it works + code</summary><p>The first model estimates both close-to-close and open-to-close returns. Multiply the last close by one plus the first estimate. For Reliance, ₹1,271 × (1 + 0.000718) gives about ₹1,271.91. The second model estimates the return from the next open to the fifth close.</p><pre># app.py · lines 68–71
+    return y[:n].mean(0)+(x[n:end]-train.mean(0))/scale@w
+start = 252
+pred = np.vstack([predict(j,min(j+21,len(y))) for j in range(start,len(y),21)])
+latest = predict(len(y),len(x))[0]
+</pre><pre># app.py · lines 79–79
+return dict(study=experiment(dates,o,c,bps),day=dates[-1],close=c[-1],forecast=c[-1]*(1+latest[0]),intraday=latest[1],
+</pre><pre># strategy.py · lines 41–42
+signals = t[:-HOLD]
+y = close[signals+HOLD]/op[signals+1]-1
+</pre><pre># strategy.py · lines 50–50
+forecast = score(x,y,j)
+</pre></details></section><section style="--c:#006f78" id="step7"><h2><b>7</b>Trading algorithm</h2><p><span>#</span> Implemented a pullback strategy that identifies temporary price declines within an uptrend and uses ML predictions to decide whether a trade is worth taking after costs.</p><details><summary>How it works + code</summary><p>A setup requires a close above the 50-session average but below the close three sessions earlier. On 24 August 2023 Reliance closed at ₹1,239.90, above ₹1,238.39 and below ₹1,260. The predicted gain of 0.195% cleared the roughly 0.10% round-trip cost threshold.</p><pre># strategy.py · lines 32–37
+fee = bps / 10000
+hurdle = (1+fee)/(1-fee)-1
+t = np.arange(LOOKBACK-1, len(close))
+ma = sliding_window_view(close, LOOKBACK).mean(1)
+trend = close[t]/ma-1
+dip = close[t]/close[t-3]-1
+</pre><pre># strategy.py · lines 46–51
+for day in range(FIRST,len(close)-HOLD):
+    j = day - LOOKBACK + 1
+    if day &lt; available or trend[j]&lt;=0 or dip[j]&gt;=0:
+        continue
+    forecast = score(x,y,j)
+    keep = forecast &gt; hurdle
+</pre></details></section><section style="--c:#424cad" id="step8"><h2><b>8</b>Simulated buying and selling</h2><p><span>#</span> Backtested the strategy on unseen historical observations. Simulated buying at the next opening price and selling at the fifth session's close, including transaction costs.</p><details><summary>How it works + code</summary><p>The Reliance simulation entered at ₹1,228 on 25 August and exited at ₹1,203.50 on 31 August. After 0.05% per side, the trade lost 2.09%. Both versions reserve the same five sessions even if ML skips the trade, so the comparison uses identical opportunities.</p><pre># strategy.py · lines 52–62
+entry, end = day+1, day+HOLD
+# Both variants reserve the same window even if the model abstains.
+available = end
+marks = close[entry:end+1] / (op[entry]*(1+fee))
+marks[-1] *= 1-fee
+for curve in curves[:2 if keep else 1]:
+    curve[entry:end+1] = curve[day]*marks
+    curve[end+1:] = curve[end]
+orders.append(dict(signal=dates[day],entry=dates[entry],exit=dates[end],
+                   buy=op[entry],sell=close[end],forecast=forecast,
+                   kept=keep,net=marks[-1]-1))
+</pre></details></section><section style="--c:#923378" id="step9"><h2><b>9</b>Profit, loss and risk calculation</h2><p><span>#</span> Calculated cumulative returns, win rate, maximum drawdown, Sharpe ratio and average trade returns. Compared ML performance against rule-only trading, random trade selection and buy-and-hold.</p><details><summary>How it works + code</summary><p>Cumulative return measures compounded growth. Drawdown measures the worst fall from a previous peak. Sharpe compares average daily return with its volatility. Win rate counts profitable trades. On Reliance, ML kept 20 of 60 trades and beat only 32.7% of 1,000 random selections of 20 trades.</p><pre># strategy.py · lines 21–28
+def metrics(curve, returns):
+    days = curve[1:] / curve[:-1] - 1
+    vol = days.std(ddof=1)
+    return dict(total=curve[-1]-1, drawdown=(curve/np.maximum.accumulate(curve)-1).min(),
+                sharpe=days.mean()/vol*np.sqrt(252) if vol&gt;1e-12 else None,
+                trades=len(returns), win=float(np.mean(np.array(returns)&gt;0)) if returns else None,
+                avg=float(np.mean(returns)) if returns else None,
+                exposure=len(returns)*HOLD/len(days))
+</pre><pre># strategy.py · lines 63–74
+returns = [trade[&#x27;net&#x27;] for trade in orders]
+kept = [trade[&#x27;net&#x27;] for trade in orders if trade[&#x27;kept&#x27;]]
+rule, ml = curves[:,FIRST:]
+hold = np.r_[1,close[FIRST+1:]/(op[FIRST+1]*(1+fee))]
+hold[-1] *= 1-fee
+random = None
+if 0 &lt; len(kept) &lt; len(orders):
+    rng = np.random.default_rng(42)
+    pool = np.array(returns)
+    sims = np.array([(1+rng.choice(pool,len(kept),replace=False)).prod()-1 for _ in range(1000)])
+    random = dict(median=np.median(sims), beat=float(np.mean(sims &lt; ml[-1]-1-1e-12)),
+                  low=np.quantile(sims,.05), high=np.quantile(sims,.95))
+</pre></details></section><section style="--c:#195884" id="step10"><h2><b>10</b>Dashboard</h2><p><span>#</span> Built an interactive dashboard using HTML, CSS and JavaScript to visualize predictions, portfolio growth, strategy performance, risk metrics and individual trade history.</p><details><summary>How it works + code</summary><p>The browser sends the selected ticker, costs and optional CSV to the local Python server. Python returns JSON. JavaScript passes the strategy results to showStudy, which builds the comparison table. The separate one-day forecast view uses the daily series.</p><pre># app.py · lines 99–103
+    table = csv.DictReader(io.StringIO(req[&#x27;csv&#x27;].lstrip(&#x27;\ufeff&#x27;)))
+    rows = [(datetime.strptime(v[&#x27;Date&#x27;],&#x27;%Y-%m-%d&#x27;).date().isoformat(),float(v[&#x27;Open&#x27;]),float(v[&#x27;Close&#x27;])) for v in table]
+    meta = dict(status=&#x27;Local CSV&#x27;)
+else:
+    rows,meta = market(req[&#x27;symbol&#x27;])
+</pre><pre>// index.html · lines 123–126
+const d=await (await fetch(&#x27;/&#x27;,{method:&#x27;POST&#x27;,headers:{&#x27;Content-Type&#x27;:&#x27;application/json&#x27;},body:JSON.stringify({symbol,bps,csv:upload})})).json()
+if(d.error)throw Error(d.error)
+rows=d.series
+showStudy(d.study)
+</pre><pre>// index.html · lines 62–65
+function showStudy(s){
+ const data=s.series, last=data.length-1
+ $(&#x27;period&#x27;).textContent=data[0][0]+&#x27;   →   &#x27;+data[last][0]+&#x27;   ·   &#x27;+last+&#x27; sessions&#x27;
+ $(&#x27;scores&#x27;).innerHTML=[s.rule,s.ml,s.hold].map((v,i)=&gt;&#x27;&lt;tr&gt;&#x27;+[labels[i],pct(v.total),pct(v.drawdown),v.sharpe?.toFixed(2)??&#x27;—&#x27;,v.trades,maybe(v.win),maybe(v.avg),pct(v.exposure)].map(t=&gt;&#x27;&lt;td&gt;&#x27;+t+&#x27;&lt;/td&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/tr&gt;&#x27;).join(&#x27;&#x27;)
+</pre></details></section><footer>AlphaLens · Historical simulation · Code excerpts from the project</footer>
