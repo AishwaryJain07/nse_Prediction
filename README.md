@@ -2,7 +2,7 @@
 
 Use Python 3.12. Run `python -m venv .venv` and `.venv\Scripts\python.exe -m pip install -r requirements.txt` on Windows. Double-click Start.cmd to open the Django app. Stop with Ctrl+C. In an activated environment run `python manage.py test` or `python manage.py runserver`.
 
-Render can use render.yaml with Gunicorn. No database or migrations are required. Supply SECRET_KEY and RENDER_EXTERNAL_HOSTNAME when configuring manually. The saved Yahoo snapshots in cache/ stay out of Git. Without them the app uses synthetic data and accepts CSV uploads. Uploaded data goes to the running server for processing in memory. Only upload data you are allowed to share with that server.
+Render can use render.yaml with Gunicorn. No database or migrations are required. Supply SECRET_KEY and RENDER_EXTERNAL_HOSTNAME when configuring manually. The saved Yahoo snapshots in cache/ stay out of Git. Django reads five historical Yahoo Finance snapshots through 2026-12-15 from data/ (Date, Open, Close). CSV uploads are also supported. Uploaded data goes to the running server for processing in memory. Only upload data you are allowed to share with that server.
 
 ## Strategy lab · 17 December 2026
 

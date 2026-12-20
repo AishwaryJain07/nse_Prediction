@@ -10,7 +10,7 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_POST
 
-from app import market, research
+from app import research
 
 STOCKS = {"RELIANCE.NS":"Reliance", "TCS.NS":"TCS", "INFY.NS":"Infosys (INFY)",
           "HDFCBANK.NS":"HDFC Bank", "ICICIBANK.NS":"ICICI Bank"}
@@ -18,20 +18,10 @@ STOCKS = {"RELIANCE.NS":"Reliance", "TCS.NS":"TCS", "INFY.NS":"Infosys (INFY)",
 
 @require_GET
 def dashboard(request):
-    stocks = [(key, name) for key, name in STOCKS.items()
-              if (settings.BASE_DIR / "cache" / (key + ".json")).is_file()]
     return render(request, "index.html", {
-        "stocks": stocks or [("DEMO", "Synthetic demo")],
-        "source": "Saved Yahoo Finance snapshots." if stocks else "Synthetic demo prices. No actual stock history included.",
+        "stocks": STOCKS.items(),
+        "source": "Yahoo Finance historical daily prices.",
     })
-
-
-def demo_rows():
-    rng = np.random.default_rng(42)
-    days = np.busday_offset("2022-01-03", np.arange(800))
-    close = 100 * np.exp(rng.normal(0, .015, len(days)).cumsum())
-    opening = np.r_[100, close[:-1]] * np.exp(rng.normal(0, .005, len(days)))
-    return list(zip(days.astype(str).tolist(), opening, close))
 
 
 @require_POST
@@ -43,20 +33,23 @@ def analyze(request):
         if not isinstance(data, dict):
             raise ValueError
         if data.get("csv"):
-            table = csv.DictReader(io.StringIO(data["csv"].lstrip("\ufeff")))
-            rows = []
-            for row in table:
-                if len(rows) >= 10000:
-                    raise ValueError
-                rows.append((date.fromisoformat(row["Date"]).isoformat(),
-                             float(row["Open"]), float(row["Close"])))
+            contents = data["csv"].lstrip("\ufeff")
             meta = {"status":"Uploaded CSV"}
-        elif data["symbol"] == "DEMO":
-            rows, meta = demo_rows(), {"status":"Synthetic demo · simulated prices"}
         elif data["symbol"] in STOCKS:
-            rows, meta = market(data["symbol"], offline=True)
+            path = settings.BASE_DIR / "data" / (data["symbol"] + ".csv")
+            try:
+                contents = path.read_text(encoding="utf-8")
+            except OSError:
+                return JsonResponse({"error":"History unavailable. Select another stock or import CSV."}, status=503)
+            meta = {"status":"Yahoo Finance historical prices"}
         else:
             return JsonResponse({"error":"Unknown stock."}, status=400)
+        rows = []
+        for row in csv.DictReader(io.StringIO(contents)):
+            if len(rows) >= 10000:
+                raise ValueError
+            rows.append((date.fromisoformat(row["Date"]).isoformat(),
+                         float(row["Open"]), float(row["Close"])))
         results = research(rows, float(data["bps"]))
         return JsonResponse({**meta, **results}, json_dumps_params={"allow_nan":False})
     except RequestDataTooBig:

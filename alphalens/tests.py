@@ -1,30 +1,26 @@
-import csv
-import io
-import json
-import tempfile
-from pathlib import Path
+from django.conf import settings
 from django.test import Client, SimpleTestCase
-from .views import demo_rows
 
 
 class DashboardTests(SimpleTestCase):
-    def test_demo_and_csrf(self):
+    def test_stocks_and_csrf(self):
         client = Client(enforce_csrf_checks=True)
-        with tempfile.TemporaryDirectory() as folder, self.settings(BASE_DIR=Path(folder)):
-            response = client.get("/")
-            self.assertContains(response, "Synthetic demo")
-            self.assertNotContains(response, "{{ csrf_token }}")
-        payload = {"symbol":"DEMO", "bps":5}
-        self.assertEqual(client.post("/api/research/",payload,content_type="application/json").status_code,403)
-        response = client.post("/api/research/",payload,content_type="application/json",
-                               HTTP_X_CSRFTOKEN=client.cookies["csrftoken"].value)
-        self.assertIn("band",response.json()["study"])
+        page = client.get("/")
+        self.assertNotContains(page, "Synthetic demo")
+        self.assertNotContains(page, "{{ csrf_token }}")
+        url = "/api/research/"
+        self.assertEqual(client.post(url, {}, content_type="application/json").status_code, 403)
+        for ticker in ("RELIANCE", "TCS", "INFY", "HDFCBANK", "ICICIBANK"):
+            symbol = ticker + ".NS"
+            self.assertContains(page, symbol)
+            response = client.post(url, {"symbol":symbol, "bps":5}, content_type="application/json",
+                                   HTTP_X_CSRFTOKEN=client.cookies["csrftoken"].value)
+            result = response.json()
+            self.assertIn("band", result["study"])
+            self.assertEqual(result["day"], "2026-12-15")
 
     def test_csv(self):
-        stream = io.StringIO()
-        writer = csv.writer(stream)
-        writer.writerow(["Date","Open","Close"])
-        writer.writerows(demo_rows())
-        response = self.client.post("/api/research/",{"csv":stream.getvalue(),"bps":6},content_type="application/json")
+        contents = (settings.BASE_DIR / "data" / "TCS.NS.csv").read_text()
+        response = self.client.post("/api/research/",{"csv":contents,"bps":6},content_type="application/json")
         self.assertEqual(response.json()["status"],"Uploaded CSV")
         self.assertEqual(self.client.post("/api/research/",{"csv":"bad","bps":6},content_type="application/json").status_code,400)

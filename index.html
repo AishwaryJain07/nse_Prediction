@@ -207,7 +207,7 @@ function showStudy(s,stock){
   return '<tr style="--line:'+colors[i]+'">'+[name,pct(v.total),pct(v.drawdown),v.sharpe?.toFixed(2)??'—',v.trades,maybe(v.win),maybe(v.avg),pct(v.exposure)].map(t=>'<td>'+t+'</td>').join('')+'</tr>'
  }).join('')
  const r=s.random
- $('chance').textContent=r?'The model kept '+s.ml.trades+' of '+s.rule.trades+' trades and beat '+(r.beat*100).toFixed(1)+'% of 1,000 random selections of the same size. Random median '+pct(r.median)+' · middle 90% from '+pct(r.low)+' to '+pct(r.high)+'.':'A comparison needs at least one accepted and one skipped trade.'
+ $('chance').textContent=r?'The model kept '+s.ml.trades+' of '+s.rule.trades+' trades and beat '+(r.beat*100).toFixed(1)+'% of 1,000 random selections of the same size. Random median '+pct(r.median)+' · middle 90% from '+pct(r.low)+' to '+pct(r.high)+'.':!s.rule.trades?'No pullbacks qualified.':!s.ml.trades?'ML skipped all '+s.rule.trades+' pullbacks. No forecast cleared trading costs, so the full ₹100 stayed in cash.':'ML kept every pullback. There are no skipped trades to compare.'
  $('key').innerHTML=labels.map((t,i)=>'<button style="color:'+colors[i]+'" aria-label="View '+t+' trades">━ '+t+'</button>').join('')
  function choose(i){
   strategy.selectedIndex=i
