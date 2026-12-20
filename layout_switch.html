@@ -1,0 +1,36 @@
+<style>
+#layoutSwitch{position:fixed;z-index:5;right:16px;bottom:36px;width:30px;height:30px;
+ display:grid;place-items:center;background:transparent;border:0;border-radius:50%}
+#layoutSwitch::after{content:"";width:12px;height:12px;border-radius:50%;background:#14945b;
+ border:3px solid white;outline:1.5px solid #14945b;box-sizing:content-box}
+#layoutSwitch:is(:hover,:focus-visible)::after{background:#087b47;outline-width:2px}
+#layoutSwitch:is(:hover,:focus-visible)::before{content:attr(aria-label);position:absolute;right:100%;
+ white-space:nowrap;background:#fff;color:#233248;padding:3px 8px;border:1px solid #bac7bf;font:12px/1.4 system-ui}
+</style>
+<a id="layoutSwitch" {% if classic %}class="light" href="/" aria-label="Switch to V1 (light)"{% else %}href="/?view=classic" aria-label="Switch to Classic (dark)"{% endif %}></a>
+<script>
+{
+ const params=new URLSearchParams(location.search)
+ const stock=$('symbol'), cost=$('cost')
+ if(Array.from(stock.options).some(opt=>opt.value===params.get('stock')))stock.value=params.get('stock')
+ const fee=params.get('fee')
+ if(fee && /^\d{1,3}$/.test(fee) && Number(fee)<=100){
+  cost.value=fee
+  cost.dispatchEvent(new Event('input'))
+ }
+ if(keys.includes(params.get('strategy')))strategy.value=params.get('strategy')
+ if(params.get('tab')==='forecast')view(false)
+ $('layoutSwitch').onclick=e=>{
+  if(upload && !confirm('Switching layouts clears this CSV. Continue with the selected stock?')){
+   e.preventDefault()
+   return
+  }
+  const target=new URL(e.currentTarget.getAttribute('href'),location.origin)
+  target.searchParams.set('stock',stock.value)
+  target.searchParams.set('fee',cost.value)
+  target.searchParams.set('strategy',strategy.value)
+  target.searchParams.set('tab',$('study').hidden?'forecast':'lab')
+  e.currentTarget.href=target.href
+ }
+}
+</script>

@@ -3,6 +3,17 @@ from django.test import Client, SimpleTestCase
 
 
 class DashboardTests(SimpleTestCase):
+    def test_layout_switch(self):
+        for url in ("/", "/?view=unknown"):
+            page = self.client.get(url)
+            self.assertTemplateUsed(page, "index.html")
+            self.assertContains(page, 'href="/?view=classic"')
+        classic = self.client.get("/?view=classic")
+        self.assertTemplateUsed(classic, "classic.html")
+        self.assertContains(classic, 'href="/"')
+        self.assertContains(classic, "RELIANCE.NS")
+        self.assertIn("csrftoken", classic.cookies)
+
     def test_stocks_and_csrf(self):
         client = Client(enforce_csrf_checks=True)
         page = client.get("/")

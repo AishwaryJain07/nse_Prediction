@@ -18,7 +18,9 @@ STOCKS = {"RELIANCE.NS":"Reliance", "TCS.NS":"TCS", "INFY.NS":"Infosys (INFY)",
 
 @require_GET
 def dashboard(request):
-    return render(request, "index.html", {
+    classic = request.GET.get("view") == "classic"
+    return render(request, "classic.html" if classic else "index.html", {
+        "classic": classic,
         "stocks": STOCKS.items(),
         "source": "Yahoo Finance historical daily prices.",
     })

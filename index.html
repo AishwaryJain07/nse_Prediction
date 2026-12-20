@@ -1,98 +1,170 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>AlphaLens · NSE research</title>
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AlphaLens · Research</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:3% 5%;background:#10171c;color:#ecf2ef;font:15px/1.55 system-ui}header,nav,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}h1{letter-spacing:-1px;margin:0}em{color:#78edc0;font-style:normal}small,p,summary{color:#a7b9c3}button,input,label,select{background:#203039;border:1px solid #374751;color:inherit;padding:10px;border-radius:7px;font:inherit;cursor:pointer}input{width:90px}#symbol{width:160px}button{background:#78edc0;color:#102620;font-weight:650}article,main{background:#19242b;border:1px solid #2d3b44;border-radius:14px;padding:18px}article{flex:1;min-width:160px}b{display:block;font-size:24px;font-weight:550}main,nav,section{margin:20px 0}svg{width:100%;display:block}#msg{color:#ffcd85}summary{cursor:pointer}a{color:#78edc0}#tip{font-variant-numeric:tabular-nums}
+*{box-sizing:border-box;border-radius:0}
+[hidden]{display:none!important}
+:root{--line:#d7dce2;--edge:#b9c2cc;--blue:#225b9b;--bar:#edf0f4;--muted:#526171;--mono:12px/1.4 Consolas,"Liberation Mono",monospace}
+body{height:100dvh;margin:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;color:#232e3a;background:#f8f9fb;font:13px/1.4 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+body>*{min-width:0}
+button,input,select,a{font:inherit;color:inherit;padding:0;border:0;background:none;cursor:pointer;text-decoration:none}
+button:hover,a:hover,summary:hover{color:#174b83;background:#e0ebf8}
+:focus-visible{outline:2px solid #377fcb;outline-offset:-2px}
+button:disabled{opacity:.6;cursor:wait}
+nav,header,.toolbar,footer,#key,#legend{display:flex;align-items:center;gap:10px}
+nav{background:#f9fafb;border-bottom:1px solid var(--edge);padding:0 13px;gap:0}
+h1{font-size:15px;margin:0 18px 0 0;letter-spacing:-.4px}
+nav button{padding:9px 14px;color:var(--muted);height:38px}
+nav .active{border-bottom:2px solid var(--blue);color:var(--blue);font-weight:600;background:#eaf0f8}
+.end{margin-left:auto}
+.toolbar{flex-wrap:wrap;background:var(--bar);padding:7px 12px;gap:6px;border-bottom:1px solid var(--edge)}
+.toolbar label{color:#435263}
+select,input,.toolbar button,dialog button{border:1px solid var(--edge);background:#fff;height:27px;padding:2px 8px}
+#symbol{min-width:150px;font-weight:600;margin-right:10px}
+#cost{width:60px;text-align:right}
+#rate{color:var(--muted);min-width:45px}
+#run{background:var(--blue);color:white;border-color:var(--blue);padding-inline:13px;margin-left:6px}
+#run:hover{background:#174a82}
+#import:hover{background:#f4f7fb}
+#scope{margin-left:auto;color:#404f61;font:var(--mono)}
+#panel,#study,#upper,section,.scroller{min-height:0;min-width:0}
+#study,#upper{display:grid;height:100%;overflow:hidden}
+#study{grid-template-rows:var(--splitY,54%) 6px minmax(0,1fr)}
+#upper{grid-template-columns:var(--splitX,56%) 6px minmax(0,1fr);grid-template-rows:100%}
+.split{background:#dfe4e9;touch-action:none;display:grid;place-items:center;user-select:none}
+.split:after{content:"";background:#94a1b1}
+#vertical{cursor:col-resize;border-inline:1px solid var(--edge)}
+#vertical:after{width:2px;height:30px}
+#horizontal{cursor:row-resize;border-block:1px solid var(--edge)}
+#horizontal:after{width:30px;height:2px}
+.split:hover,.split:focus-visible{background:#a9c7eb}
+section{display:flex;flex-direction:column;background:#fff;overflow:hidden}
+header{background:#e9edf2;padding:0 10px;border-bottom:1px solid var(--edge);min-height:33px;flex:none}
+h2{margin:0;font-size:13px;font-weight:600;white-space:nowrap}
+small,#tradeInfo,footer{color:var(--muted);font-size:12px}
+header button,header a{color:var(--blue);font-size:12px;padding:3px 5px;white-space:nowrap}
+#key,#legend{flex-wrap:wrap;padding:7px 10px;gap:4px 15px;font-size:12px}
+#key button,#legend span{display:flex;align-items:center;gap:5px}
+#key button:before,#legend span:before,.series:before{content:"";display:inline-block;width:14px;height:2px;background:var(--lineColor)}
+#key b,#legend b,#readout,#tip{font:var(--mono)}
+svg{display:block;width:100%;flex:1;min-height:0;cursor:crosshair;touch-action:pan-y}
+svg text{font:11px Consolas,monospace;fill:#586779}
+.scroller{overflow:auto;flex:1}
+table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;text-align:right;font:var(--mono)}
+th,td{border-bottom:1px solid #e0e5eb;border-right:1px solid #e0e5eb;padding:5px 9px}
+th{background:#f0f3f6;color:#364659;font:500 12px/1.35 "Segoe UI",sans-serif}
+thead th{position:sticky;top:0;z-index:1;border-bottom-color:#c5ced8}
+tbody tr:nth-child(even),#orders tr:nth-child(4n+3){background:#f6f8fa}
+tbody tr:hover{background:#edf4fd}
+#comparison{height:100%;table-layout:fixed;min-width:400px}
+#comparison th:first-child{text-align:left;width:24%;white-space:normal}
+#comparison tbody th{background:transparent}
+#comparison td{cursor:pointer}
+#comparison thead th{white-space:normal;vertical-align:bottom}
+.series{font-weight:600;line-height:1.25}
+.series:before{display:block;margin:2px 0 4px auto;width:20px;height:3px}
+#comparison .chosen{background:#e7f0fc;color:#183f6b}
+#comparison thead .chosen{background:#d8e8fa}
+#comparison tbody tr:first-child td{font-weight:bold}
+#metrics{flex:1;min-height:0;overflow:auto}
+#notes{background:#f5f7fa;border-top:1px solid var(--line);padding:8px 11px;font-size:12px;line-height:1.45;color:#435363;overflow:auto;max-height:31%}
+p{margin:4px 0}
+#history header{min-height:36px}
+#strategy{height:24px;font-size:12px}
+#tradeInfo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#orders th,#orders td{padding:4px 10px}
+#orders th:nth-child(-n+3),#orders td:nth-child(-n+3),#orders :is(th,td):nth-child(5){text-align:left}
+#orders td:first-child{width:54px}
+#orders tr[data-index]{cursor:pointer}
+#orders tr.selected,#orders tr.selected+tr{background:#e8f1fc}
+#orders button{color:var(--blue);white-space:nowrap}
+#orders .reasons{white-space:normal;text-align:left;font:13px/1.5 "Segoe UI",sans-serif;padding:10px 14px}
+.reasons div{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.gain{color:#14614c}.loss{color:#a53737}
+footer{border-top:1px solid var(--edge);background:var(--bar);padding:4px 42px 4px 10px;gap:0;white-space:nowrap;overflow:auto}
+footer span+span{border-left:1px solid var(--edge);padding-left:12px;margin-left:12px}
+#msg{margin-right:auto}
+dialog{width:min(640px,94vw);max-height:80vh;padding:0;border:1px solid #8d9bab;color:inherit}
+dialog::backdrop{background:#18283938}
+dialog header{position:sticky;top:0}
+dialog button{height:24px}
+dialog article{padding:12px 18px;line-height:1.55}
+li{margin-bottom:6px}ul{padding-left:18px}
+#original{height:100%;display:flex;flex-direction:column;overflow:auto}
+#original section{flex:1 0 240px}
+#top,#stats{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+#original article{flex:1 1 140px;padding:10px;border-right:1px solid var(--line)}
+article b{display:block;font:600 16px/1.6 Consolas,monospace}
+#verdict,#original details{padding:5px 12px}summary{cursor:pointer}
+@media(max-width:1100px){
+ #upper{grid-template-columns:var(--splitX,53%) 6px minmax(0,1fr)}
+ #comparison :is(td,th){padding:4px 6px}
+ #orders th,#orders td{padding:4px 6px}
+ #key{display:grid;grid-template-columns:1fr 1fr}
+}
+@media(max-width:850px){
+ #scope,#tradeInfo{display:none}
+ nav button{padding-inline:7px}
+ .toolbar{padding:4px 7px}
+ #symbol{min-width:110px}
+ #comparison{min-width:370px}
+}
+@media(max-width:650px){
+ nav,.toolbar,header{overflow-x:auto;flex-wrap:nowrap;white-space:nowrap}
+ #study{overflow:auto;display:block}
+ #upper{display:block;height:auto}
+ #upper section{height:340px}
+ #history{height:360px}
+ .split{display:none}
+ #key{gap:2px;font-size:11px}
+}
 </style>
-<header><h1><em>◫</em> AlphaLens</h1><small>NSE INDIA　 /　 DAILY RESEARCH</small></header>
-<nav><select id=symbol aria-label="Stock">
+<nav><h1>AlphaLens <small>V1</small></h1>
+<button id=rules class=active>Strategy lab</button><button id=forecastTab>One-day forecast</button>
+<button class=end id=reset>Reset layout</button><button id=help>Help</button></nav>
+<div class=toolbar>
+<label for=symbol>Stock</label><select id=symbol>
 {% for symbol, name in stocks %}<option value="{{ symbol }}">{{ name }}</option>{% endfor %}
 </select>
-Cost per side <input id=cost aria-label="Basis points" type=number value=5 min=0 max=100 required> bps
-<button id=run>Load data</button><label>Import CSV<input id=file hidden type=file accept=".csv"></label></nav>
-<div id=msg></div>
-<div id=panel hidden>
-<div id=scope></div>
-<style>
-body{max-width:1250px;padding:24px 4%;font-variant-numeric:tabular-nums;background:#0d1319}
-h1{font-size:25px}h2{font-size:25px;letter-spacing:-.6px;margin:0}h3{font-size:16px;margin:0}
-button,label,select,input{padding:8px 13px}button:hover,label:hover{filter:brightness(1.2)}
-nav{border-block:1px solid #28333c;padding:14px 0;margin:14px 0}
-#views{display:flex;gap:20px;border-bottom:1px solid #2c3943;margin:14px 0 20px}
-#views button{color:#a7b9c3;border:0;border-radius:0;background:none;padding:10px 0}
-#views .active{color:#78edc0;border-bottom:2px solid}
-main,article{background:#141d25;border-color:#283640;border-radius:10px}
-#msg{font-size:13px}#scope{font-size:14px;color:#a7b9c3}
-#study p{margin:6px 0 14px}#study main{margin:14px 0}
-.wrap{overflow:auto}table{width:100%;text-align:right;border-collapse:collapse;font-size:14px;white-space:nowrap}
-td,th{padding:10px 12px;border-bottom:1px solid #29343e}
-th{font-weight:500;color:#9cabb8;font-size:13px}td:first-child,th:first-child{text-align:left;padding-left:0}
-#scores td:nth-child(2){font-weight:700}
-#scores td:first-child{color:var(--line);font-weight:600}
-#scores tr{cursor:pointer}
-#scores tr:hover,#scores tr.chosen{background:color-mix(in srgb,var(--line) 9%,transparent)}
-#scores button,#key button,#back{background:none;border:0;color:inherit;font:inherit;padding:0}
-#scores button:after{content:" ↘"}
-#scores button:hover,#key button:hover,#back:hover{text-decoration:underline}
-#study #back{color:#a7b9c3;font-size:14px}
-#scores tr.chosen td:first-child{box-shadow:inset 3px 0 var(--line);padding-left:9px}
-#comparison th small{display:block;font-size:11px;color:#a7b9c3;font-weight:400}
-#comparison th{color:#ecf2ef;font-weight:600}
-#guide summary{color:#bcd2e4;font-size:14px}
-#guide ul{margin:8px 0;padding-left:20px;color:#c2d0d8;font-size:14px}
-#study #guide{padding:8px 0 0}
-#study #intro{max-width:80ch}
-@media(max-width:1000px){#comparison td,#comparison th{padding:9px 5px;font-size:13px}}
-#check{border-left:3px solid #a4acff;padding:5px 14px;margin:18px 0;background:#191f31}
-#check p{margin:4px 0}#key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
-#growth{touch-action:pan-y}#study details{padding:12px 0}
-#history{scroll-margin-top:12px;border-top:3px solid var(--accent)}
-#history header{justify-content:flex-start}
-#history select{color:var(--accent);font-weight:600}
-#exportLog{margin-left:auto}
-#history #tradeInfo{font-size:14px;margin:12px 0}
-#orders{max-height:clamp(360px,58vh,660px);overflow:auto}
-#orders details{padding:0;border-bottom:1px solid #2b3944}
-.tradeGrid{display:grid;grid-template-columns:48px 1fr 1fr 1fr .85fr 1fr 70px;gap:8px;align-items:center;text-align:right}
-.tradeGrid>:nth-child(-n+3){text-align:left}
-.tradeGrid small{display:block}
-#orders summary{list-style:none;color:#eef3f5;padding:12px 10px;font-size:14px}
-#orders summary::-webkit-details-marker{display:none}
-#orders summary:hover,#orders details[open]{background:#1c2934}
-.tradeHead{padding:9px 10px;font-size:12px;color:#afc1ca;position:sticky;top:0;background:#101921}
-.gain{color:#78edc0}.loss{color:#ff999a}
-.why{color:var(--accent)}.why:after{content:" ▾"}details[open] .why:after{content:" ▴"}
-.reasons{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 16px 16px;color:#cedce6;font-size:14px}
-.reasons strong{display:block;color:#f2f6f8;margin-bottom:3px}
-.reasons small{grid-column:1/-1;font-size:13px;border-top:1px solid #344350;padding-top:10px}
-#skipped{max-height:280px;overflow:auto}
-#skipped summary{color:#bcd2e4}
-#history footer{margin-top:10px;text-align:right}
-@media(max-width:690px){
- .tradeGrid{grid-template-columns:1fr 1fr 1fr;gap:5px}
- .tradeGrid>:first-child,.tradeGrid>:nth-child(6){display:none}
- .tradeGrid>:nth-child(4){text-align:left}
- .tradeGrid>:nth-child(5){text-align:left}
- #orders summary{font-size:13px;padding:10px 6px}
- .reasons{grid-template-columns:1fr;padding:6px}
- #history header{gap:8px}#exportLog{margin:0;font-size:13px}
-}
-#file{display:none}#scope{margin-top:5px}
-@media(max-width:600px){body{padding:14px}main{padding:12px}nav{gap:8px}#symbol{width:145px}h2{font-size:21px}#key{gap:8px}}
-</style>
-<div id=views><button class=active id=rules>Strategy lab</button><button id=forecastTab>One-day forecast</button></div>
+<label for=cost>Fee per side</label><input id=cost type=number min=0 max=100 value=5 required>
+<span>bps</span><output id=rate for=cost></output>
+<button id=run>Run backtest</button><button id=import>Import CSV</button>
+<input id=file type=file accept=".csv" hidden><span id=scope></span>
+</div>
+<main id=panel hidden>
 <div id=study>
-<header><h2>What happened to ₹100?</h2><small id=period></small></header>
-<p id=intro>Each approach starts with ₹100. Select a strategy below to see every simulated trade and why it happened.</p>
-<div class=wrap><table id=comparison><thead><tr>
-<th>Approach<small>Same stock</small></th>
-<th>Net return<small>After costs</small></th>
-<th>Max drawdown<small>Worst fall from peak</small></th>
-<th>Sharpe<small>Return per unit of risk</small></th>
-<th>Trades<small>Round trips</small></th>
-<th>Win rate<small>After costs</small></th>
-<th>Avg trade<small>Mean return</small></th>
-<th>Exposure<small>Days invested</small></th>
-</tr></thead><tbody id=scores></tbody></table></div>
-<details id=guide><summary>How to read the table and the four approaches</summary>
+<div id=upper>
+<section>
+<header><h2>Growth of ₹100</h2><small id=period></small><span id=readout class=end></span></header>
+<div id=key></div>
+<svg id=growth role=img aria-label="Portfolio value in rupees by trading session"></svg>
+</section>
+<div class=split id=vertical role=separator aria-label="Resize chart" tabindex=0 aria-orientation=vertical></div>
+<section>
+<header><h2>Strategy comparison</h2><button id=guide class=end>How to read</button></header>
+<div id=metrics><table id=comparison><thead id=headings></thead><tbody id=scores></tbody></table></div>
+<div id=notes><strong>Did ML pick better pullbacks?</strong><p id=chance></p></div>
+</section>
+</div>
+<div class=split id=horizontal role=separator aria-label="Resize trade history" tabindex=0 aria-orientation=horizontal></div>
+<section id=history>
+<header><h2>Trade history</h2><select id=strategy aria-label="Trade history strategy"></select><span id=tradeInfo></span>
+<button id=skipped hidden></button><a class=end id=exportLog download>Export CSV ↓</a></header>
+<div class=scroller id=orders></div>
+</section>
+</div>
+<div id=original hidden>
+<div id=top></div>
+<section><header><select id=mode aria-label="Chart"><option>Growth of ₹100</option><option>Next close · last 60 observations</option></select><span class=end id=tip></span><a id=download download="walk-forward.csv">Export CSV ↓</a></header>
+<div id=legend></div><svg id=plot role=img aria-label="Forecast research chart"></svg></section>
+<div id=stats></div><p id=verdict></p>
+<details><summary>How the experiment works</summary><p>Ridge regression uses 1, 5, 10 and 20 session returns, intraday return and 20-session volatility. Training starts with 252 observations and expands every 21 sessions. The next-close estimate is scored against repeating the previous close. A separate open-to-close forecast triggers a long trade at the next open only when expected gains cover both fees. Exit at close. Idle cash earns zero. Buy and hold uses closing prices before costs. Dividends and taxes excluded. Missing bars can stretch the forecast horizon.</p></details>
+</div>
+</main>
+<footer><span id=msg role=status></span><span id=interval></span><span id=count></span><span>Simulation</span></footer>
+<dialog id=manual><header><h2>Research guide</h2><button class=end>Close</button></header>
+<article>Select a strategy in the chart legend or comparison table to see its trades. Click a trade to inspect its entry and exit. Drag the dividers or focus them and use arrow keys. Double-click a divider to reset it.
+<p>{{ source }} Imports are processed in server memory. Use 320–10,000 unique rows with Date (YYYY-MM-DD), Open and Close columns.</p>
 <ul>
 <li><strong>Net return</strong> is the total change over the whole test. A 12% return turns ₹100 into ₹112 after simulated fees. One basis point (bp) is 0.01%. You pay the selected cost on both entry and exit.</li>
 <li><strong>Max drawdown</strong> is the biggest drop from a previous high. A fall from ₹120 to ₹90 is a 25% drawdown, even if the investment later recovers.</li>
@@ -105,36 +177,21 @@ th{font-weight:500;color:#9cabb8;font-size:13px}td:first-child,th:first-child{te
 <li><strong>Pullback + ML</strong> takes only those pullbacks where the model predicts enough upside to cover costs.</li>
 <li><strong>Buy &amp; hold</strong> buys once at the start and sells at the end.</li>
 <li><strong>Band rebound</strong> buys after a close below the lower Bollinger Band (20-day average minus two standard deviations). It exits after a close at or above the moving average. Both orders use the following open. Any shares left at the end sell at the last close. A rebound can still leave a loss.</li>
-</ul></details>
-<main><header><h3>Growth of ₹100</h3><div id=key></div></header>
-<svg id=growth role=img aria-label="Cumulative net wealth by strategy" viewBox="0 0 960 244"></svg><small id=readout></small></main>
-<div id=check><h3>Did ML pick better pullbacks?</h3><p id=chance></p></div>
-<main id=history>
-<header><h3>Trade history</h3><select id=strategy aria-label="Trade history strategy"></select>
-<a id=exportLog download="trades.csv">Export trades ↓</a></header>
-<p id=tradeInfo aria-live=polite></p>
-<div id=orders></div>
-<details id=skipped hidden><summary id=skipTitle></summary><div id=skipReasons></div></details>
-<footer><button id=back>↑ Back to comparison</button></footer>
-</main>
+</ul>
 <details><summary>Timing, assumptions and limitations</summary>
 <p>At each setup, ridge regression learns from all prior five-session examples whose exits are already known. Inputs include trend, three- and twenty-session returns, open-to-close return, volatility and the trend × pullback interaction. Each model starts with at least 252 training examples.</p>
 <p>Both approaches reserve each five-session window, even when the filter skips a trade. Only windows with a complete exit count. Buy and hold enters at the first test open and sells at the final close. Each side pays the selected cost. Exposure counts sessions with a position. Sharpe uses daily returns including idle days, zero cash yield and 252 sessions per year. Drawdowns use end-of-day marks.</p>
 <p>Random subsets ignore market regimes and timing dependence. This comparison is descriptive. Simulated fills use exact opens and closes, fractional shares and all available capital. No dividends or separate taxes. Missing observations, corporate actions and stock selection can distort results.</p></details>
-</div>
-<div id=original hidden>
-<section id=top></section>
-<main><header><select id=mode aria-label=Chart><option>Growth of ₹100</option><option>Next close · last 60 observations</option></select><a id=download download="walk-forward.csv">Export results ↓</a></header>
-<p id=legend></p><svg id=plot viewBox="0 0 920 280"></svg><small id=tip></small></main>
-<section id=stats></section>
-<p id=verdict></p>
-<details open><summary>How the experiment works</summary><p>Ridge regression uses 1, 5, 10 and 20 session returns, intraday return and 20-session volatility. Training starts with 252 observations and expands every 21 sessions. The next-close estimate is scored against repeating the previous close. A separate open-to-close forecast triggers a long trade at the next open only when expected gains cover both fees. Exit at close. Idle cash earns zero. Buy and hold uses closing prices before costs. Dividends and taxes excluded. Missing bars can stretch the forecast horizon.</p></details></div></div>
-<p>{{ source }} CSV uploads are processed on the server in memory. Research only. CSV needs Date (YYYY-MM-DD), Open, Close.</p>
+</article></dialog>
+<dialog id=rejects><header><h2>Skipped signals · excluded from P&amp;L</h2><button class=end>Close</button></header><article id=skipReasons></article></dialog>
 <script>
-const $=id=>document.getElementById(id), money=x=>'₹'+x.toFixed(2), pct=x=>(100*x).toFixed(2)+'%',card=(a,b,c='')=>'<article><small>'+a+'</small><b>'+b+'</b><small>'+c+'</small></article>'
-const labels=['Pullback','Pullback + ML','Buy & hold','Band rebound'], colors=['#ffbd75','#78edc0','#a5acff','#ff96c5']
-const maybe=v=>v==null?'—':pct(v)
+const $=id=>document.getElementById(id)
+const money=x=>'₹'+x.toFixed(2), pct=x=>(100*x).toFixed(2)+'%'
+const card=(a,b,c='')=>'<article><small>'+a+'</small><b>'+b+'</b><small>'+c+'</small></article>'
+const labels=['Pullback','Pullback + ML','Buy & hold','Band rebound']
+const colors=['#af6824','#107b77','#6c5e9b','#205eb2']
 const keys=['rule','ml','hold','band']
+const maybe=v=>v==null?'—':pct(v)
 const sign=x=>x>0?'+':x<0?'−':''
 const change=x=>sign(x)+money(Math.abs(x))
 const signedPct=x=>sign(x)+pct(Math.abs(x))
@@ -142,6 +199,40 @@ const precisionPct=x=>(100*x).toFixed(4)+'%'
 const strategy=$('strategy')
 labels.forEach((name,i)=>strategy.add(new Option(name,keys[i])))
 strategy.value='band'
+$('import').onclick=()=>$('file').click()
+$('cost').oninput=()=>$('rate').textContent=$('cost').validity.valid?'('+Number($('cost').value)/100+'%)':'—'
+$('cost').oninput()
+$('help').onclick=$('guide').onclick=()=>$('manual').showModal()
+$('skipped').onclick=()=>$('rejects').showModal()
+document.querySelectorAll('dialog').forEach(d=>d.querySelector('button').onclick=()=>d.close())
+
+function splitter(id,horizontal){
+ const el=$(id), parent=el.parentElement, prop=horizontal?'--splitY':'--splitX'
+ const offset=horizontal?'top':'left', dim=horizontal?'height':'width'
+ el.title='Drag to resize · Double-click to reset'
+ function set(value){
+  const limit=horizontal?23:30
+  const n=Math.max(limit,Math.min(100-limit,value))
+  parent.style.setProperty(prop,n+'%')
+  el.setAttribute('aria-valuenow',Math.round(n))
+ }
+ el.onpointerdown=e=>el.setPointerCapture(e.pointerId)
+ el.onpointermove=e=>{
+  if(!el.hasPointerCapture(e.pointerId))return
+  const box=parent.getBoundingClientRect()
+  set(((horizontal?e.clientY:e.clientX)-box[offset]-3)/box[dim]*100)
+ }
+ el.onkeydown=e=>{
+  const plus=horizontal?'ArrowDown':'ArrowRight',minus=horizontal?'ArrowUp':'ArrowLeft'
+  if(e.key!==plus&&e.key!==minus)return
+  e.preventDefault()
+  set(100*parent.firstElementChild.getBoundingClientRect()[dim]/parent.getBoundingClientRect()[dim]+(e.key===plus?3:-3))
+ }
+ el.ondblclick=()=>{parent.style.removeProperty(prop);el.removeAttribute('aria-valuenow')}
+}
+splitter('vertical',false)
+splitter('horizontal',true)
+$('reset').onclick=()=>{$('vertical').ondblclick();$('horizontal').ondblclick()}
 
 function exportTrades(trades,key,bps){
  const header=['Strategy','CostBpsPerSide','SignalDate','BuyDate','BuyAt','BuyINR','SellDate','SellAt','SellINR',
@@ -156,131 +247,158 @@ function exportTrades(trades,key,bps){
  link.hidden=!trades.length
 }
 
-function tradeRow(t,number,open){
- const tone=t.pnl>0?'gain':t.pnl<0?'loss':''
- return `<details ${open?'open':''}>
- <summary class="tradeGrid">
-  <span>#${number}</span>
-  <span>${t.entry}<small>${money(t.buy)} · Open</small></span>
-  <span>${t.exit}<small>${money(t.sell)} · ${t.fill}</small></span>
-  <strong class="${tone}">${change(t.pnl)}</strong>
-  <span class="${tone}">${signedPct(t.net)}</span>
-  <span>${money(t.after)}</span><span class="why">Why</span>
- </summary>
- <div class="reasons">
-  <div><strong>Why we bought</strong>${t.whyBuy}</div>
-  <div><strong>Why we sold</strong>${t.whySell}</div>
-  <small>${money(t.before)} → ${money(t.after)} &nbsp; · &nbsp; ${t.quantity.toFixed(5)} shares &nbsp; · &nbsp; ₹${t.fees.toFixed(4)} in fees included</small>
- </div></details>`
-}
 
+
+function tradeRow(t,n){
+ const tone=t.pnl>0?'gain':t.pnl<0?'loss':''
+ return `<tr data-index="${n}">
+ <td><button aria-expanded="false" aria-controls="why${n}">+ ${n}</button></td>
+ <td>${t.signal??'—'}</td><td>${t.entry}</td><td>${money(t.buy)}</td>
+ <td>${t.exit}</td><td>${money(t.sell)}</td><td>${t.fill}</td>
+ <td>${t.quantity.toFixed(5)}</td><td>₹${t.fees.toFixed(4)}</td>
+ <td class="${tone}">${change(t.pnl)}</td><td class="${tone}">${signedPct(t.net)}</td>
+ <td>${money(t.after)}</td></tr>
+ <tr hidden id="why${n}"><td colspan="12" class="reasons"><div>
+ <span><strong>Why we bought</strong><br>${t.whyBuy}</span>
+ <span><strong>Why we sold</strong><br>${t.whySell}</span></div>
+ <small>${money(t.before)} → ${money(t.after)} after fees</small></td></tr>`
+}
+$('orders').onclick=e=>{
+ const row=e.target.closest('tr[data-index]')
+ if(!row)return
+ const n=row.dataset.index, open=row.classList.toggle('selected')
+ $('why'+n).hidden=!open
+ row.querySelector('button').textContent=(open?'− ':'+ ')+n
+ row.querySelector('button').setAttribute('aria-expanded',open)
+ if(open && row.nextElementSibling.getBoundingClientRect().bottom>$('orders').getBoundingClientRect().bottom)
+  row.nextElementSibling.scrollIntoView({block:'nearest'})
+}
 function showTrades(s,stock){
  const i=strategy.selectedIndex, key=keys[i], result=s[key], trades=result.log
- $('history').style.setProperty('--accent',colors[i])
- Array.from($('scores').rows).forEach((row,j)=>{
-  row.classList.toggle('chosen',j===i)
-  row.querySelector('button').setAttribute('aria-pressed',String(j===i))
+ document.querySelectorAll('[data-strategy]').forEach(node=>{
+  const chosen=Number(node.dataset.strategy)===i
+  node.classList.toggle('chosen',chosen)
+  node.querySelector('button')?.setAttribute('aria-pressed',chosen)
  })
- const winners=trades.filter(t=>t.pnl>0).length, losses=trades.filter(t=>t.pnl<0).length
- $('tradeInfo').textContent=stock+' · '+trades.length+(trades.length===1?' trade':' trades')+
-   ' · '+winners+' won, '+losses+' lost · ₹100 → '+money(100*(1+result.total))+
-   ' · Gains and losses include '+s.bps+' bps per side. Each trade reinvests the previous balance.'
- const header='<div class="tradeGrid tradeHead"><span>No.</span><span>Buy</span><span>Sell</span><span>Net P&L</span><span>Return</span><span>Balance</span><span>Details</span></div>'
- $('orders').innerHTML=trades.length ? header+trades.slice().reverse().map((t,j)=>tradeRow(t,trades.length-j,j===0)).join('') :
-   '<p>No trades for this strategy in the selected period.</p>'
+ const wins=trades.filter(t=>t.pnl>0).length, losses=trades.filter(t=>t.pnl<0).length
+ $('tradeInfo').textContent=trades.length+' trades · '+wins+' won, '+losses+' lost · ₹100 → '+money(100*(1+result.total))
+ const columns=['No.','Signal','Buy date','Buy (open)','Sell date','Sell price','Fill','Shares','Fees','Net P&L','Return','Balance']
+ $('orders').innerHTML=trades.length?'<table><thead><tr>'+columns.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+
+ trades.slice().reverse().map((t,j)=>tradeRow(t,trades.length-j)).join('')+'</tbody></table>':'<p>No trades for this strategy in the selected period.</p>'
  $('orders').scrollTop=0
  const skipped=key==='ml'?s.orders.filter(o=>!o.kept):[]
  $('skipped').hidden=!skipped.length
- $('skipped').open=false
- $('skipTitle').textContent='Skipped signals ('+skipped.length+') · excluded from profit and loss'
+ $('skipped').textContent='Skipped ('+skipped.length+')'
  $('skipReasons').innerHTML=skipped.reverse().map(o=>'<p>'+o.signal+' · Forecast '+precisionPct(o.forecast)+
    ' did not exceed the '+precisionPct(s.hurdle)+' cost threshold. The unfiltered pullback returned '+signedPct(o.net)+'.</p>').join('')
  exportTrades(trades,key,s.bps)
 }
 
+let rows,study,upload='',busy=false
 function showStudy(s,stock){
- const data=s.series, last=data.length-1
- $('period').textContent=data[0][0]+'   →   '+data[last][0]+'   ·   '+last+' sessions'
- $('scores').innerHTML=keys.map((key,i)=>{
-  const v=s[key]
-  const name='<button type="button" aria-controls="history">'+labels[i]+'</button>'
-  return '<tr style="--line:'+colors[i]+'">'+[name,pct(v.total),pct(v.drawdown),v.sharpe?.toFixed(2)??'—',v.trades,maybe(v.win),maybe(v.avg),pct(v.exposure)].map(t=>'<td>'+t+'</td>').join('')+'</tr>'
- }).join('')
+ study=s
+ const data=s.series
+ $('period').textContent=stock
+ $('headings').innerHTML='<tr><th>Metric</th>'+labels.map((label,i)=>
+  `<th data-strategy="${i}"><button class="series" style="--lineColor:${colors[i]}">${label}</button></th>`).join('')+'</tr>'
+ const metrics=[
+  ['Net return',v=>signedPct(v.total)],['Max drawdown',v=>pct(v.drawdown)],
+  ['Sharpe',v=>v.sharpe?.toFixed(2)??'—'],['Trades',v=>v.trades],
+  ['Win rate',v=>maybe(v.win)],['Avg trade',v=>maybe(v.avg)],['Exposure',v=>pct(v.exposure)]]
+ $('scores').innerHTML=metrics.map(([name,format])=>'<tr><th>'+name+'</th>'+keys.map((k,i)=>
+  '<td data-strategy="'+i+'">'+format(s[k])+'</td>').join('')+'</tr>').join('')
  const r=s.random
  $('chance').textContent=r?'The model kept '+s.ml.trades+' of '+s.rule.trades+' trades and beat '+(r.beat*100).toFixed(1)+'% of 1,000 random selections of the same size. Random median '+pct(r.median)+' · middle 90% from '+pct(r.low)+' to '+pct(r.high)+'.':!s.rule.trades?'No pullbacks qualified.':!s.ml.trades?'ML skipped all '+s.rule.trades+' pullbacks. No forecast cleared trading costs, so the full ₹100 stayed in cash.':'ML kept every pullback. There are no skipped trades to compare.'
- $('key').innerHTML=labels.map((t,i)=>'<button style="color:'+colors[i]+'" aria-label="View '+t+' trades">━ '+t+'</button>').join('')
+
  function choose(i){
   strategy.selectedIndex=i
   showTrades(s,stock)
-  strategy.focus({preventScroll:true})
-  $('history').scrollIntoView({block:'start'})
  }
- Array.from($('scores').rows).forEach((row,i)=>row.onclick=()=>choose(i))
- Array.from($('key').children).forEach((button,i)=>button.onclick=()=>choose(i))
- strategy.onchange=()=>showTrades(s,stock)
- $('back').onclick=()=>{
-  $('scores').rows[strategy.selectedIndex].querySelector('button').focus({preventScroll:true})
-  $('study').scrollIntoView()
+ $('metrics').onclick=e=>{
+  const cell=e.target.closest('[data-strategy]')
+  if(cell)choose(Number(cell.dataset.strategy))
  }
- showTrades(s,stock)
- const values=data.flatMap(row=>row.slice(1)),lo=Math.min(...values),hi=Math.max(...values)
- const x=i=>60+888*i/last,y=v=>16+185*(hi-v)/(hi-lo||1)
- let svg=''
- for(let i=0;i<=4;i++){
-  const h=16+185*i/4
-  svg+='<path stroke="#293945" d="M60 '+h+'h888"/><text x="0" y="'+(h+5)+'" fill="#a7b9c3">'+(100*(hi-(hi-lo)*i/4)).toFixed(1)+'</text>'
-  const j=Math.round(i*last/4)
-  svg+='<text x="'+x(j)+'" y="231" text-anchor="'+(i==0?'start':i==4?'end':'middle')+'" fill="#a7b9c3">'+data[j][0]+'</text>'
+ strategy.onchange=()=>choose(strategy.selectedIndex)
+ choose(strategy.selectedIndex)
+}
+
+function chart(){
+ if(!study)return
+ const lab=!$('study').hidden, price=!lab&&$('mode').selectedIndex===1
+ const svg=$(lab?'growth':'plot'), w=svg.clientWidth,h=svg.clientHeight
+ if(w<100||h<60)return
+ const data=lab?study.series:price?rows.slice(-60):rows
+ const names=lab?labels:price?['Actual','Forecast']:['Strategy','Buy & hold']
+ const palette=lab?colors:[colors[3],colors[1]]
+ const legend=$(lab?'key':'legend'),tag=lab?'button':'span'
+ legend.innerHTML=names.map((name,i)=>`<${tag} style="--lineColor:${palette[i]}">${name}<b></b></${tag}>`).join('')
+ if(lab)Array.from(legend.children).forEach((node,i)=>node.onclick=()=>{strategy.selectedIndex=i;strategy.onchange()})
+ const amounts=legend.querySelectorAll('b')
+ const series=data.map(r=>price?r.slice(3,5):r.slice(1,1+names.length).map(v=>v*100))
+ const last=data.length-1, values=series.flat()
+ let low=Math.min(...values), high=Math.max(...values)
+ if(high===low){low--;high++}
+ const raw=(high-low)/Math.max(2,Math.floor(h/42)),unit=10**Math.floor(Math.log10(raw))
+ const step=[1,2,2.5,5,10].find(n=>n*unit>=raw)*unit
+ const lo=Math.floor(low/step)*step, hi=Math.ceil(high/step)*step
+ const L=58,R=w-18,T=12,B=h-27
+ const x=i=>L+(R-L)*i/last,y=v=>B-(v-lo)/(hi-lo)*(B-T)
+ let out=''
+ const ticks=Math.max(1,Math.floor((R-L)/100))
+ for(let k=0;k<=ticks;k++){
+  const j=Math.round(last*k/ticks),a=x(j)
+  out+=`<path d="M${a} ${T}V${B}" stroke="#e2e7ed"/><text x="${a}" y="${B+17}" text-anchor="${k===0?'start':k===ticks?'end':'middle'}">${data[j][0]}</text>`
  }
- for(const i of [2,0,1,3])svg+='<polyline fill="none" stroke="'+colors[i]+'" stroke-width="'+(i==3?2.2:1.7)+'" points="'+data.map((row,j)=>x(j)+','+y(row[i+1])).join(' ')+'"/>'
- $('growth').innerHTML=svg+'<path id=cursor stroke="#e0ecf7" stroke-dasharray="3 4"/>'
- function inspect(j){
-  $('cursor').setAttribute('d','M'+x(j)+' 16v185')
-  $('readout').textContent=data[j][0]+'   ·   '+labels.map((name,i)=>name+' '+money(data[j][i+1]*100)).join('   ·   ')
+ for(let v=lo;v<=hi+step/100;v+=step){
+  const a=y(v)
+  out+=`<path d="M${L} ${a}H${R}" stroke="${v===100&&!price?'#8494a7':'#dfe5eb'}"/><text x="${L-7}" y="${a+4}" text-anchor="end">${v.toFixed(Math.max(0,Math.min(5,1-Math.floor(Math.log10(step)))))}</text>`
+ }
+ out+=`<path stroke="#97a4b3" fill="none" d="M${L} ${T}V${B}H${R}"/>`
+ palette.forEach((color,i)=>{
+  const points=series.map((row,j)=>x(j).toFixed(2)+','+y(row[i]).toFixed(2)).join(' ')
+  out+=`<polyline fill="none" stroke="${color}" stroke-width="1.45" points="${points}"/>`
+ })
+ svg.innerHTML=out+'<g id="crosshair'+svg.id+'"></g>'
+ function inspect(i){
+  $(lab?'readout':'tip').textContent=data[i][0]
+  amounts.forEach((b,k)=>b.textContent=money(series[i][k]))
+  $('crosshair'+svg.id).innerHTML=`<path stroke="#8996a6" stroke-dasharray="3 3" d="M${x(i)} ${T}V${B}"/>`+
+   palette.map((color,k)=>`<circle cx="${x(i)}" cy="${y(series[i][k])}" r="3" stroke="white" fill="${color}"/>`).join('')
  }
  inspect(last)
- $('growth').onpointermove=e=>{
-  const box=$('growth').getBoundingClientRect()
-  inspect(Math.min(last,Math.max(0,Math.round(((e.clientX-box.left)*960/box.width-60)*last/888))))
- }
- $('growth').onpointerleave=()=>inspect(last)
+ svg.onpointermove=e=>inspect(Math.max(0,Math.min(last,Math.round((e.clientX-svg.getBoundingClientRect().left-L)/(R-L)*last))))
+ svg.onpointerleave=()=>inspect(last)
+ const start=data[0][0],end=data[last][0]
+ $('interval').textContent=start+' – '+end
+ $('count').textContent=(price?data.length+' observations':last+' sessions')
 }
+const redraw=new ResizeObserver(chart)
+redraw.observe($('growth'))
+redraw.observe($('plot'))
 function view(lab){
  $('study').hidden=!lab
  $('original').hidden=lab
  $('rules').classList.toggle('active',lab)
  $('forecastTab').classList.toggle('active',!lab)
+ chart()
 }
 $('rules').onclick=()=>view(true)
 $('forecastTab').onclick=()=>view(false)
-
-let rows,upload='',busy=false
-function chart(){
- const price=$('mode').selectedIndex, data=price?rows.slice(-60):rows, names=price?['Actual','Forecast']:['Strategy','Buy & hold']
- const values=data.map(r=>price?r.slice(3,5):r.slice(1,3).map(v=>v*100)),lo=Math.min(...values.flat()),hi=Math.max(...values.flat()),x=i=>75+830*i/(data.length-1)
- $('legend').innerHTML='<em>━ '+names[0]+'</em>　　 <span style="color:#9caaff">━ '+names[1]+'</span>'
- let html=''
- for(let i=0;i<5;i++)html+='<path stroke="#34434b" d="M75 '+(20+55*i)+'h830"/><text x="0" y="'+(25+55*i)+'" fill="#adbec9">'+(hi-(hi-lo)*i/4).toFixed(1)+'</text>'
- ;['#78edc0','#9caaff'].forEach((color,j)=>html+='<polyline stroke="'+color+'" fill="none" stroke-width="2" points="'+values.map((v,i)=>x(i)+','+(20+220*(hi-v[j])/(hi-lo||1))).join(' ')+'"/>')
- $('plot').innerHTML=html+'<text x="75" y="272" fill="#adbec9">'+data[0][0]+'</text><text x="905" text-anchor="end" y="272" fill="#adbec9">'+data.at(-1)[0]+'</text>'
- const show=i=>$('tip').textContent=data[i][0]+'　 '+names[0]+' '+money(values[i][0])+'　 '+names[1]+' '+money(values[i][1])
- show(data.length-1)
- $('plot').onpointermove=e=>show(Math.max(0,Math.min(data.length-1,Math.round((e.offsetX*920/$('plot').clientWidth-75)/830*(data.length-1)))))
-}
 async function load(){
  if(busy||!$('cost').reportValidity())return
  busy=true
- for(const id of ['symbol','run','file','cost'])$(id).disabled=true
+ for(const id of ['symbol','run','file','cost','import'])$(id).disabled=true
  const symbol=$('symbol').value.trim().toUpperCase(),bps=$('cost').value
- $('msg').textContent='Checking data…'
+ $('interval').textContent=$('count').textContent=$('scope').textContent=''
+ $('msg').textContent='Running backtest…'
  try{
  const d=await (await fetch('/api/research/',{method:'POST',headers:{'X-CSRFToken':'{{ csrf_token }}','Content-Type':'application/json'},body:JSON.stringify({symbol,bps,csv:upload})})).json()
  if(d.error)throw Error(d.error)
  rows=d.series
  showStudy(d.study,upload?$('file').files[0].name:symbol)
- $('scope').textContent=(d.price?'Saved quote '+money(d.price)+' · '+d.stamp+'   /   ':'')+'Last daily close '+money(d.close)+' · '+d.day
- $('msg').textContent=(upload?$('file').files[0].name:symbol)+' · '+d.status+' · '+bps+' bps per side'+(d.gap?' · Quote newer than history. Forecast is historical.':'')
- $('top').innerHTML=(d.price?card('Saved quote',money(d.price),d.stamp):'')+card('Last usable close',money(d.close),d.day)+card('Next close estimate',money(d.forecast),'From '+d.day)+card('Open → close estimate',pct(d.intraday),'From '+d.day)
+ $('scope').textContent=(d.price?'Saved quote '+money(d.price)+' · '+d.stamp+'   /   ':'')+'Last close '+money(d.close)+' · '+d.day
+ $('msg').textContent=(upload?$('file').files[0].name:symbol)+' · '+d.status+' · '+Number(bps)/100+'% per side'+(d.gap?' · Quote newer than history. Forecast is historical.':'')
+ $('top').innerHTML=(d.price?card('Saved quote',money(d.price),d.stamp):'')+card('Last close',money(d.close),d.day)+card('Next close estimate',money(d.forecast),'From '+d.day)+card('Open → close estimate',pct(d.intraday),'From '+d.day)
  $('stats').innerHTML=card('Strategy return',pct(rows.at(-1)[1]-1),d.trades+' trades')+card('Buy & hold',pct(rows.at(-1)[2]-1),'Same stock')+card('Max drawdown',pct(d.drawdown),'Strategy')+card('Mean absolute error',money(d.mae),'Baseline '+money(d.naive))
  $('verdict').textContent='Across '+(rows.length-1)+' test observations, the model’s average closing price error was '+money(Math.abs(d.mae-d.naive))+(d.mae<d.naive?' lower':' higher')+' than repeating the previous close.'
  URL.revokeObjectURL($('download').href)
@@ -289,13 +407,18 @@ async function load(){
  chart()
  }catch(e){$('msg').textContent=e.message;$('panel').hidden=true}finally{
   busy=false
-  for(const id of ['symbol','run','file','cost'])$(id).disabled=false
+  for(const id of ['symbol','run','file','cost','import'])$(id).disabled=false
  }
 }
-$('run').onclick=()=>{upload='';$('file').value='';load()}
-$('symbol').onchange=$('run').onclick
+$('run').onclick=load
+$('symbol').onchange=()=>{upload='';$('file').value='';load()}
 $('file').onchange=async()=>{upload=await $('file').files[0].text();load()}
 $('mode').onchange=chart
+</script>
+{% include "layout_switch.html" %}
+<script>
 load()
 </script>
 
+
+</html>
