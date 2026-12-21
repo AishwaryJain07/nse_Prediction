@@ -9,6 +9,98 @@ IST = timezone(timedelta(hours=5, minutes=30))
 def local(t):
     return datetime.fromtimestamp(t, IST)
 
+SYMBOL_ALIASES = {
+    'accenture': 'ACN', 'acn': 'ACN',
+    'reliance': 'RELIANCE.NS', 'reliance industries': 'RELIANCE.NS',
+    'tcs': 'TCS.NS', 'tata consultancy services': 'TCS.NS',
+    'infosys': 'INFY.NS', 'infy': 'INFY.NS',
+    'hdfc bank': 'HDFCBANK.NS', 'hdfcbank': 'HDFCBANK.NS',
+    'icici bank': 'ICICIBANK.NS', 'icicibank': 'ICICIBANK.NS',
+}
+
+def yahoo(path, params):
+    from urllib.parse import urlencode
+    url = 'https://query1.finance.yahoo.com/' + path + '?' + urlencode(params)
+    try:
+        raw = subprocess.check_output(['curl.exe' if __import__('os').name=='nt' else 'curl',
+            '-fsS', '--max-time', '10', '-A', 'Mozilla/5.0', url])
+        return json.loads(raw)
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        raise ValueError('Yahoo could not complete this request. Check the ticker or retry shortly.') from exc
+
+
+def search_stocks(text):
+    response = yahoo('v1/finance/search', {'q':text, 'region':'IN', 'quotesCount':30, 'newsCount':0})
+    matches = {}
+    for item in response.get('quotes', []):
+        ticker = item.get('symbol', '')
+        if re.fullmatch(r'[A-Z0-9&-]{1,24}\.NS', ticker):
+            matches[ticker] = item.get('longname') or item.get('shortname') or ticker
+        elif (item.get('quoteType') == 'EQUITY' and item.get('exchange') in {'NYQ','NMS','NGM','NCM','ASE'}
+              and re.fullmatch(r'[A-Z][A-Z0-9-]{0,14}', ticker)):
+            matches[ticker] = item.get('longname') or item.get('shortname') or ticker
+    return matches
+
+
+def resolve_symbol(value):
+    if not isinstance(value, str) or not 1 <= len(value.strip()) <= 80:
+        raise ValueError('Enter an NSE company name or ticker.')
+    text = value.strip().upper()
+    symbol = SYMBOL_ALIASES.get(text.lower(), text)
+    if symbol == 'ACN' or re.fullmatch(r'[A-Z0-9&-]{1,24}\.NS', symbol):
+        return symbol
+    try:
+        matches = search_stocks(text)
+    except ValueError:
+        if re.fullmatch(r'[A-Z0-9&-]{1,24}', text):
+            return text + '.NS'
+        raise
+    if text in matches:
+        return text
+    if text+'.NS' in matches:
+        return text+'.NS'
+    if len(matches)==1:
+        return next(iter(matches))
+    if matches:
+        return matches
+    if re.fullmatch(r'[A-Z0-9&-]{1,24}', text):
+        return text+'.NS'
+    raise ValueError('No NSE matches. Try the exact ticker ending in .NS.')
+
+
+def daily_history(symbol, years):
+    from urllib.parse import quote
+    from zoneinfo import ZoneInfo
+    india = symbol.endswith('.NS')
+    zone = IST if india else ZoneInfo('America/New_York')
+    now = datetime.now(zone)
+    end = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    if now.hour >= (16 if india else 17):
+        end += timedelta(days=1)
+    try:
+        start = end.replace(year=end.year-years)
+    except ValueError:
+        start = end.replace(year=end.year-years, day=28)
+    response = yahoo('v8/finance/chart/'+quote(symbol, safe=''), {
+        'period1':int(start.timestamp()), 'period2':int(end.timestamp()), 'interval':'1d'})
+    try:
+        chart = response['chart']['result'][0]
+        if chart['meta']['symbol'] != symbol:
+            raise ValueError('Yahoo returned a different ticker.')
+        if chart['meta']['currency'] != ('INR' if india else 'USD'):
+            raise ValueError('Unexpected quote currency.')
+        prices = chart['indicators']['quote'][0]
+        rows = {}
+        for ts, opening, close in zip(chart['timestamp'], prices['open'], prices['close'], strict=True):
+            day = datetime.fromtimestamp(ts, zone)
+            if start <= day < end and opening and close and min(opening,close)>0 and np.isfinite([opening,close]).all():
+                rows[day.date().isoformat()] = (opening, close)
+    except (KeyError, TypeError, IndexError, OverflowError) as exc:
+        raise ValueError('Yahoo returned incomplete history. Check the NSE ticker.') from exc
+    if not rows:
+        raise ValueError('No completed daily prices available for this period.')
+    return [(day,*rows[day]) for day in sorted(rows)]
+
 def market(symbol, offline=True):
     if not re.fullmatch(r'[A-Z0-9&-]{1,24}\.NS', symbol):
         raise ValueError("Use an NSE symbol ending in .NS")

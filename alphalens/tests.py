@@ -3,6 +3,12 @@ from django.test import Client, SimpleTestCase
 
 
 class DashboardTests(SimpleTestCase):
+    def test_market_data_agent_rejects_bad_input(self):
+        client = Client(enforce_csrf_checks=True)
+        page = client.get('/')
+        response = client.post('/api/market-data/', {'stock':'', 'years':5}, content_type='application/json',
+                               HTTP_X_CSRFTOKEN=client.cookies['csrftoken'].value)
+        self.assertEqual(response.status_code, 400)
     def test_layout_switch(self):
         for url in ("/", "/?view=unknown"):
             page = self.client.get(url)

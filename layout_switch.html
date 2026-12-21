@@ -9,6 +9,13 @@
 </style>
 <a id="layoutSwitch" {% if classic %}class="light" href="/" aria-label="Switch to V1 (light)"{% else %}href="/?view=classic" aria-label="Switch to Classic (dark)"{% endif %}></a>
 <script>
+let currencySign='₹'
+const priceLabels=Array.from(document.querySelectorAll('h2,h3,#intro,#mode option,li'))
+ .filter(el=>el.textContent.includes('₹')).map(el=>[el,el.innerHTML])
+function setCurrency(code){
+ currencySign=code==='USD'?'$':'₹'
+ for(const [el,original] of priceLabels)el.innerHTML=original.replaceAll('₹',()=>currencySign)
+}
 {
  const params=new URLSearchParams(location.search)
  const stock=$('symbol'), cost=$('cost')

@@ -122,22 +122,72 @@ article b{display:block;font:600 16px/1.6 Consolas,monospace}
 <nav><h1>AlphaLens <small>V1</small></h1>
 <button id=rules class=active>Strategy lab</button><button id=forecastTab>One-day forecast</button>
 <button class=end id=reset>Reset layout</button><button id=help>Help</button></nav>
-<div class=toolbar>
-<label for=symbol>Stock</label><select id=symbol>
+<select id=symbol hidden>
 {% for symbol, name in stocks %}<option value="{{ symbol }}">{{ name }}</option>{% endfor %}
 </select>
+<style>
+#agent{flex-wrap:nowrap;white-space:nowrap;overflow-x:auto}
+#agentStock{width:clamp(150px,18vw,250px)}
+#agentStatus:empty{display:none}
+#agentStatus{white-space:normal}
+#agentYears{width:62px}
+#matches{position:fixed;z-index:10;background:white;border:1px solid var(--edge);max-height:260px;overflow:auto;width:min(385px,95vw)}
+#matches [role=option]{padding:7px 10px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+#matches [aria-selected=true],#matches [role=option]:hover{background:#e0ebf8}
+#matches small{white-space:nowrap}
+#agentCSV{color:var(--blue);text-decoration:underline}
+#chartBar{flex-wrap:wrap;gap:4px 8px;padding-block:3px;overflow:visible}
+#chartBar button{border:1px solid var(--edge);background:#fafbfd;padding:2px 6px}
+#chartBar button:hover,#chartBar [aria-expanded=true]{background:#dceafa}
+#filters{position:relative}
+#seriesMenu{position:absolute;right:0;top:100%;z-index:6;background:white;border:1px solid var(--edge);width:166px;padding:4px}
+#seriesMenu label{display:flex;align-items:center;gap:7px;padding:5px;cursor:pointer}
+#seriesMenu label:hover{background:#edf4fd}
+#seriesMenu input{height:14px;width:14px;margin:0;accent-color:var(--blue)}
+#charts{flex:1;min-height:0;display:grid;grid-auto-rows:minmax(140px,1fr);overflow:auto}
+#charts.splitView{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(210px,50%)),1fr))}
+#charts section{border:1px solid #e5e9ef}
+#charts section:only-child{grid-column:1/-1}
+#charts .miniKey{padding:4px 9px;font-size:12px}
+.miniKey button{display:flex;align-items:center;gap:6px}
+.miniKey button:before{content:"";width:14px;height:2px;background:var(--lineColor)}
+.miniKey b{font:var(--mono)}
+#charts p{margin:auto;color:var(--muted)}
+#charts svg,#plot{touch-action:none;user-select:none}
+#zoomReset{color:var(--blue);white-space:nowrap}
+#chartPane.expanded{position:fixed;inset:0;z-index:20}
+#chartPane.expanded #charts{grid-auto-rows:minmax(190px,1fr)}
+#chartPane.expanded .miniKey{padding:8px 12px;font-size:14px;background:#f5f7fa}
+#chartPane.expanded .miniKey b{font-size:14px}
+.miniKey{display:flex;align-items:center;justify-content:space-between}
+.miniKey .maximize{color:var(--blue);padding:2px 5px;white-space:nowrap}
+.miniKey .maximize:before{display:none}
+#chartPane.expanded .miniKey button:first-child{pointer-events:none;color:inherit}
+#chartPane.expanded #charts section:nth-child(3):last-child{grid-column:1/-1}
+footer{grid-row:4}
+@media(max-width:1100px){#scope{display:none}}
+</style>
+<form class=toolbar id=agent aria-label="Market data agent">
+<label for=agentStock>Stock</label>
+<input id=agentStock placeholder="Company or ticker" role=combobox aria-autocomplete=list aria-expanded=false aria-controls=matches maxlength=80 autocomplete=off required>
+<label for=agentYears>Years</label><input id=agentYears type=number min=1 max=20 value=5 required>
 <label for=cost>Fee per side</label><input id=cost type=number min=0 max=100 value=5 required>
 <span>bps</span><output id=rate for=cost></output>
-<button id=run>Run backtest</button><button id=import>Import CSV</button>
-<input id=file type=file accept=".csv" hidden><span id=scope></span>
-</div>
+<button id=run>Run backtest</button><button id=import type=button>Import CSV</button>
+<input id=file type=file accept=".csv" hidden><a id=agentCSV hidden>Download CSV</a>
+<span id=scope></span>
+</form>
+<div id=matches role=listbox aria-label="Choose company" hidden></div>
 <main id=panel hidden>
 <div id=study>
 <div id=upper>
-<section>
-<header><h2>Growth of ₹100</h2><small id=period></small><span id=readout class=end></span></header>
-<div id=key></div>
-<svg id=growth role=img aria-label="Portfolio value in rupees by trading session"></svg>
+<section id=chartPane>
+<header id=chartBar><h2>Growth of ₹100</h2><small id=period></small>
+<button class=end id=fullCharts aria-pressed=false>⛶ Full screen</button>
+<button id=splitCharts>Split charts</button>
+<div id=filters><button id=seriesToggle aria-expanded=false aria-controls=seriesMenu>Strategies ▾</button>
+<div id=seriesMenu hidden></div></div><span id=readout></span></header>
+<div id=charts></div>
 </section>
 <div class=split id=vertical role=separator aria-label="Resize chart" tabindex=0 aria-orientation=vertical></div>
 <section>
@@ -161,7 +211,7 @@ article b{display:block;font:600 16px/1.6 Consolas,monospace}
 <details><summary>How the experiment works</summary><p>Ridge regression uses 1, 5, 10 and 20 session returns, intraday return and 20-session volatility. Training starts with 252 observations and expands every 21 sessions. The next-close estimate is scored against repeating the previous close. A separate open-to-close forecast triggers a long trade at the next open only when expected gains cover both fees. Exit at close. Idle cash earns zero. Buy and hold uses closing prices before costs. Dividends and taxes excluded. Missing bars can stretch the forecast horizon.</p></details>
 </div>
 </main>
-<footer><span id=msg role=status></span><span id=interval></span><span id=count></span><span>Simulation</span></footer>
+<footer><span id=agentStatus role=status></span><span id=msg role=status></span><span id=interval></span><span id=count></span><span>Simulation</span></footer>
 <dialog id=manual><header><h2>Research guide</h2><button class=end>Close</button></header>
 <article>Select a strategy in the chart legend or comparison table to see its trades. Click a trade to inspect its entry and exit. Drag the dividers or focus them and use arrow keys. Double-click a divider to reset it.
 <p>{{ source }} Imports are processed in server memory. Use 320–10,000 unique rows with Date (YYYY-MM-DD), Open and Close columns.</p>
@@ -186,7 +236,7 @@ article b{display:block;font:600 16px/1.6 Consolas,monospace}
 <dialog id=rejects><header><h2>Skipped signals · excluded from P&amp;L</h2><button class=end>Close</button></header><article id=skipReasons></article></dialog>
 <script>
 const $=id=>document.getElementById(id)
-const money=x=>'₹'+x.toFixed(2), pct=x=>(100*x).toFixed(2)+'%'
+const money=x=>currencySign+x.toFixed(2), pct=x=>(100*x).toFixed(2)+'%'
 const card=(a,b,c='')=>'<article><small>'+a+'</small><b>'+b+'</b><small>'+c+'</small></article>'
 const labels=['Pullback','Pullback + ML','Buy & hold','Band rebound']
 const colors=['#af6824','#107b77','#6c5e9b','#205eb2']
@@ -200,6 +250,137 @@ const strategy=$('strategy')
 labels.forEach((name,i)=>strategy.add(new Option(name,keys[i])))
 strategy.value='band'
 $('import').onclick=()=>$('file').click()
+const searchBox=$('agentStock'), suggestions=$('matches')
+const tickerOf=key=>key.replace(/\.\d+y$/,'')
+const quickMatches={'ACN':'Accenture plc','ACC.NS':'ACC Limited'}
+searchBox.onfocus=()=>{
+ searchBox.select()
+ displayMatches(Object.fromEntries(Array.from($('symbol').options,o=>[tickerOf(o.value),o.text.split(' · ')[0]])))
+}
+let timer, pending, active=-1
+function closeSearch(){
+ clearTimeout(timer)
+ pending?.abort()
+ suggestions.hidden=true
+ searchBox.setAttribute('aria-expanded','false')
+ searchBox.removeAttribute('aria-activedescendant')
+ active=-1
+}
+function selectTicker(ticker){
+ closeSearch()
+ searchBox.value=ticker
+ $('agent').requestSubmit()
+}
+function displayMatches(matches){
+ suggestions.replaceChildren()
+ active=-1
+ searchBox.removeAttribute('aria-activedescendant')
+ for(const [ticker,name] of Object.entries(matches)){
+  const row=document.createElement('div')
+  row.id='ticker-'+suggestions.childElementCount
+  row.setAttribute('role','option')
+  row.textContent=name
+  const code=document.createElement('small')
+  code.textContent=ticker
+  row.append(code)
+  row.onmousedown=e=>e.preventDefault()
+  row.onclick=()=>selectTicker(ticker)
+  suggestions.append(row)
+ }
+ const box=searchBox.getBoundingClientRect()
+ suggestions.style.top=box.bottom+'px'
+ suggestions.style.left=Math.max(0,Math.min(box.left,innerWidth-390))+'px'
+ suggestions.hidden=!suggestions.childElementCount
+ searchBox.setAttribute('aria-expanded',String(!suggestions.hidden))
+}
+searchBox.oninput=()=>{
+ closeSearch()
+ $('agentStatus').textContent=''
+ const query=searchBox.value.trim().toUpperCase()
+ if(!query)return
+ const local={}
+ for(const option of $('symbol').options){
+  const ticker=tickerOf(option.value)
+  if(ticker.startsWith(query)||option.text.toUpperCase().startsWith(query))
+   local[ticker]??=option.text.split(' · ')[0]
+ }
+ for(const [ticker,name] of Object.entries(quickMatches)){
+  if(name.toUpperCase().startsWith(query)||ticker.startsWith(query))local[ticker]=name
+ }
+ displayMatches(local)
+ timer=setTimeout(async()=>{
+  const controller=new AbortController()
+  pending=controller
+  try{
+   const response=await fetch('/api/suggestions/?q='+encodeURIComponent(query),{signal:controller.signal})
+   const result=await response.json()
+   if(controller.signal.aborted||active>=0)return
+   displayMatches({...local,...result.matches})
+   if(result.offline)throw Error()
+   if(suggestions.hidden)$('agentStatus').textContent='No matches. Try a ticker.'
+  }catch(error){
+   if(!controller.signal.aborted)$('agentStatus').textContent='Yahoo search unavailable. Try a ticker.'
+  }
+ },220)
+}
+searchBox.onblur=closeSearch
+window.addEventListener('resize',closeSearch)
+searchBox.onkeydown=e=>{
+ if(e.key==='Escape')closeSearch()
+ if(suggestions.hidden)return
+ const items=suggestions.children
+ if(e.key==='Enter'&&active>=0){
+  e.preventDefault()
+  items[active].click()
+ }else if(['ArrowUp','ArrowDown'].includes(e.key)){
+  e.preventDefault()
+  if(active>=0)items[active].setAttribute('aria-selected','false')
+  active=e.key==='ArrowDown'?(active+1)%items.length:active<=0?items.length-1:active-1
+  items[active].setAttribute('aria-selected','true')
+  searchBox.setAttribute('aria-activedescendant',items[active].id)
+  items[active].scrollIntoView({block:'nearest'})
+ }
+}
+$('agent').onsubmit=async event=>{
+ event.preventDefault()
+ if(busy||$('run').disabled)return
+ const stock=$('agentStock').value.trim(), years=$('agentYears').value
+ if(!stock){$('agentStatus').textContent='Enter a company or NSE ticker.';return}
+ closeSearch()
+ if(upload&&stock===$('file').files[0]?.name){await load();return}
+ $('agentCSV').hidden=true
+ const controls=['agentStock','agentYears','run','symbol','import','cost']
+ controls.forEach(id=>$(id).disabled=true)
+ $('agentStatus').textContent='Fetching and cleaning…'
+ try{
+  const response=await fetch('/api/market-data/',{method:'POST',headers:{'X-CSRFToken':'{{ csrf_token }}','Content-Type':'application/json'},body:JSON.stringify({stock,years})})
+  const result=await response.json(); if(result.error)throw Error(result.error)
+  if(result.matches){
+   searchBox.disabled=false
+   searchBox.focus()
+   displayMatches(result.matches)
+   $('agentStatus').textContent=''
+   return
+  }
+  const link=$('agentCSV')
+  if(link.href)URL.revokeObjectURL(link.href)
+  link.href=URL.createObjectURL(new Blob([result.csv],{type:'text/csv'}))
+  link.download=result.key+'.csv'
+  link.hidden=false
+  $('agentStatus').textContent=''
+  if(result.rows<320){
+   $('agentStatus').textContent=result.rows+' sessions. Backtests need 320. Choose more years.'
+   return
+  }
+  const select=$('symbol')
+  if(!Array.from(select.options).some(option=>option.value===result.key))select.add(new Option(result.name,result.key))
+  select.value=result.key
+  searchBox.value=result.symbol
+  upload=''
+  $('file').value=''
+  await load()
+ }catch(error){$('agentStatus').textContent=error.message}finally{controls.forEach(id=>$(id).disabled=false)}
+}
 $('cost').oninput=()=>$('rate').textContent=$('cost').validity.valid?'('+Number($('cost').value)/100+'%)':'—'
 $('cost').oninput()
 $('help').onclick=$('guide').onclick=()=>$('manual').showModal()
@@ -237,6 +418,7 @@ $('reset').onclick=()=>{$('vertical').ondblclick();$('horizontal').ondblclick()}
 function exportTrades(trades,key,bps){
  const header=['Strategy','CostBpsPerSide','SignalDate','BuyDate','BuyAt','BuyINR','SellDate','SellAt','SellINR',
                'Shares','FeesINR','NetProfitINR','NetReturnPct','BalanceBeforeINR','BalanceAfterINR','WhyBuy','WhySell']
+ if(currencySign==='$')header.forEach((name,i)=>header[i]=name.replace('INR','USD'))
  const lines=trades.map(t=>[key,bps,t.signal??'',t.entry,'Open',t.buy,t.exit,t.fill,t.sell,
                             t.quantity,t.fees,t.pnl,t.net*100,t.before,t.after,t.whyBuy,t.whySell])
  const csv=[header,...lines].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')
@@ -255,7 +437,7 @@ function tradeRow(t,n){
  <td><button aria-expanded="false" aria-controls="why${n}">+ ${n}</button></td>
  <td>${t.signal??'—'}</td><td>${t.entry}</td><td>${money(t.buy)}</td>
  <td>${t.exit}</td><td>${money(t.sell)}</td><td>${t.fill}</td>
- <td>${t.quantity.toFixed(5)}</td><td>₹${t.fees.toFixed(4)}</td>
+ <td>${t.quantity.toFixed(5)}</td><td>${currencySign}${t.fees.toFixed(4)}</td>
  <td class="${tone}">${change(t.pnl)}</td><td class="${tone}">${signedPct(t.net)}</td>
  <td>${money(t.after)}</td></tr>
  <tr hidden id="why${n}"><td colspan="12" class="reasons"><div>
@@ -281,7 +463,7 @@ function showTrades(s,stock){
   node.querySelector('button')?.setAttribute('aria-pressed',chosen)
  })
  const wins=trades.filter(t=>t.pnl>0).length, losses=trades.filter(t=>t.pnl<0).length
- $('tradeInfo').textContent=trades.length+' trades · '+wins+' won, '+losses+' lost · ₹100 → '+money(100*(1+result.total))
+ $('tradeInfo').textContent=trades.length+' trades · '+wins+' won, '+losses+' lost · '+currencySign+'100 → '+money(100*(1+result.total))
  const columns=['No.','Signal','Buy date','Buy (open)','Sell date','Sell price','Fill','Shares','Fees','Net P&L','Return','Balance']
  $('orders').innerHTML=trades.length?'<table><thead><tr>'+columns.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+
  trades.slice().reverse().map((t,j)=>tradeRow(t,trades.length-j)).join('')+'</tbody></table>':'<p>No trades for this strategy in the selected period.</p>'
@@ -308,7 +490,7 @@ function showStudy(s,stock){
  $('scores').innerHTML=metrics.map(([name,format])=>'<tr><th>'+name+'</th>'+keys.map((k,i)=>
   '<td data-strategy="'+i+'">'+format(s[k])+'</td>').join('')+'</tr>').join('')
  const r=s.random
- $('chance').textContent=r?'The model kept '+s.ml.trades+' of '+s.rule.trades+' trades and beat '+(r.beat*100).toFixed(1)+'% of 1,000 random selections of the same size. Random median '+pct(r.median)+' · middle 90% from '+pct(r.low)+' to '+pct(r.high)+'.':!s.rule.trades?'No pullbacks qualified.':!s.ml.trades?'ML skipped all '+s.rule.trades+' pullbacks. No forecast cleared trading costs, so the full ₹100 stayed in cash.':'ML kept every pullback. There are no skipped trades to compare.'
+ $('chance').textContent=r?'The model kept '+s.ml.trades+' of '+s.rule.trades+' trades and beat '+(r.beat*100).toFixed(1)+'% of 1,000 random selections of the same size. Random median '+pct(r.median)+' · middle 90% from '+pct(r.low)+' to '+pct(r.high)+'.':!s.rule.trades?'No pullbacks qualified.':!s.ml.trades?'ML skipped all '+s.rule.trades+' pullbacks. No forecast cleared trading costs, so the full '+currencySign+'100 stayed in cash.':'ML kept every pullback. There are no skipped trades to compare.'
 
  function choose(i){
   strategy.selectedIndex=i
@@ -322,43 +504,171 @@ function showStudy(s,stock){
  choose(strategy.selectedIndex)
 }
 
+let separate=false
+let expanded=false
+let maximized=null
+function setChartMode(full, index=null){
+ expanded=full
+ maximized=index
+ toggleMenu(false)
+ $('chartPane').classList.toggle('expanded',full)
+ $('fullCharts').hidden=index!==null
+ $('fullCharts').textContent=full?'Exit full screen':'⛶ Full screen'
+ $('fullCharts').setAttribute('aria-pressed',String(full))
+ $('splitCharts').hidden=full
+ $('filters').hidden=index!==null
+ document.querySelectorAll('body > nav, #agent, #upper > :not(#chartPane), #horizontal, #history, #layoutSwitch').forEach(node=>node.inert=full)
+ chart()
+ $(full && index!==null?'minimizeChart':'fullCharts').focus({preventScroll:true})
+}
+function exitChartLevel(){
+ setChartMode(maximized!==null)
+}
+$('fullCharts').onclick=()=>{
+ if(expanded)exitChartLevel()
+ else setChartMode(true)
+}
+document.addEventListener('keydown',event=>{
+ if(!expanded||event.key!=='Escape'||event.defaultPrevented)return
+ event.preventDefault()
+ exitChartLevel()
+})
+const checks=labels.map(name=>{
+ const label=document.createElement('label')
+ const check=document.createElement('input')
+ check.type='checkbox'
+ check.checked=true
+ check.onchange=chart
+ label.append(check,name)
+ $('seriesMenu').append(label)
+ return check
+})
+function toggleMenu(open){
+ $('seriesMenu').hidden=!open
+ $('seriesToggle').setAttribute('aria-expanded',String(open))
+}
+$('seriesToggle').onclick=()=>toggleMenu($('seriesMenu').hidden)
+document.addEventListener('click',event=>{
+ if(!$('filters').contains(event.target))toggleMenu(false)
+})
+$('filters').onkeydown=event=>{
+ if(event.key==='Escape'&&!$('seriesMenu').hidden){event.preventDefault();toggleMenu(false);$('seriesToggle').focus()}
+}
+$('splitCharts').onclick=()=>{
+ separate=!separate
+ $('splitCharts').textContent=separate?'Combine charts':'Split charts'
+ chart()
+}
+const zooms=new Map()
+const zoomReset=document.createElement('button')
+zoomReset.id='zoomReset'
+zoomReset.textContent='Reset zoom'
+function zoomKey(){
+ return $('study').hidden?'forecast'+$('mode').selectedIndex:'equity'
+}
+function resetZoom(){
+ zooms.delete(zoomKey())
+ chart()
+}
+zoomReset.onclick=resetZoom
 function chart(){
  if(!study)return
- const lab=!$('study').hidden, price=!lab&&$('mode').selectedIndex===1
- const svg=$(lab?'growth':'plot'), w=svg.clientWidth,h=svg.clientHeight
- if(w<100||h<60)return
- const data=lab?study.series:price?rows.slice(-60):rows
- const names=lab?labels:price?['Actual','Forecast']:['Strategy','Buy & hold']
- const palette=lab?colors:[colors[3],colors[1]]
- const legend=$(lab?'key':'legend'),tag=lab?'button':'span'
+ zoomReset.hidden=!zooms.has(zoomKey())
+ if($('study').hidden)$('mode').after(zoomReset)
+ else $('fullCharts').after(zoomReset)
+ const inspectors=[]
+ const inspectAll=i=>inspectors.forEach(inspect=>inspect(i))
+ if($('study').hidden){
+  drawPlot($('plot'),$('legend'),null,inspectors,inspectAll)
+  return
+ }
+ const selected=labels.map((_,i)=>i).filter(i=>checks[i].checked)
+ const container=$('charts')
+ const split=expanded||separate
+ container.classList.toggle('splitView',split)
+ container.replaceChildren()
+ if(!selected.length){
+  container.innerHTML='<p>Select a strategy from Strategies to show its chart.</p>'
+  $('readout').textContent=''
+  return
+ }
+ const groups=maximized!==null?[[maximized]]:split?selected.map(i=>[i]):[selected]
+ const plots=groups.map(group=>{
+  const pane=document.createElement('section')
+  pane.innerHTML='<div></div><svg role="img"></svg>'
+  const [legend,svg]=pane.children
+  if(split)legend.className='miniKey'
+  else legend.id='key'
+  svg.id='growth'+group[0]
+  svg.setAttribute('aria-label',group.map(i=>labels[i]).join(', ')+' portfolio value')
+  container.append(pane)
+  return {svg,legend,group}
+ })
+ for(const {svg,legend,group} of plots)drawPlot(svg,legend,group,inspectors,inspectAll)
+}
+function drawPlot(svg,legend,group,inspectors,inspectAll){
+ const lab=group!==null, price=!lab&&$('mode').selectedIndex===1
+ const source=lab?study.series:price?rows.slice(-60):rows
+ const zoom=zooms.get(zoomKey())
+ const data=zoom?source.slice(zoom.first,zoom.last+1):source
+ const paneKey=group?.join(',')??'forecast'
+ const bounds=zoom?.pane===paneKey?zoom:null
+ const names=lab?group.map(i=>labels[i]):price?['Actual','Forecast']:['Strategy','Buy & hold']
+ const palette=lab?group.map(i=>colors[i]):[colors[3],colors[1]]
+ const tag=lab?'button':'span'
  legend.innerHTML=names.map((name,i)=>`<${tag} style="--lineColor:${palette[i]}">${name}<b></b></${tag}>`).join('')
- if(lab)Array.from(legend.children).forEach((node,i)=>node.onclick=()=>{strategy.selectedIndex=i;strategy.onchange()})
+ if(lab)Array.from(legend.children).forEach((node,i)=>node.onclick=()=>{strategy.selectedIndex=group[i];strategy.onchange()})
+ if(lab&&legend.className==='miniKey'){
+  if(expanded)legend.firstElementChild.disabled=true
+  const control=document.createElement('button')
+  control.className='maximize'
+  control.textContent=maximized===null?'⛶ Maximize':'▦ All charts'
+  control.setAttribute('aria-label',maximized===null?'Maximize '+names[0]:'Show all charts')
+  control.onclick=()=>setChartMode(true,maximized===null?group[0]:null)
+  if(maximized!==null){
+   const minimize=document.createElement('button')
+   minimize.id='minimizeChart'
+   minimize.className='maximize end'
+   minimize.textContent='− Minimize'
+   minimize.onclick=exitChartLevel
+   legend.append(minimize)
+  }
+  legend.append(control)
+ }
  const amounts=legend.querySelectorAll('b')
- const series=data.map(r=>price?r.slice(3,5):r.slice(1,1+names.length).map(v=>v*100))
+ const series=data.map(r=>lab?group.map(i=>r[i+1]*100):price?r.slice(3,5):r.slice(1,3).map(v=>v*100))
+ amounts.forEach((b,i)=>b.textContent=money(series.at(-1)[i]))
+ const w=svg.clientWidth,h=svg.clientHeight
+ if(w<100||h<60)return
  const last=data.length-1, values=series.flat()
  let low=Math.min(...values), high=Math.max(...values)
  if(high===low){low--;high++}
+ if(bounds){low=bounds.low;high=bounds.high}
  const raw=(high-low)/Math.max(2,Math.floor(h/42)),unit=10**Math.floor(Math.log10(raw))
  const step=[1,2,2.5,5,10].find(n=>n*unit>=raw)*unit
- const lo=Math.floor(low/step)*step, hi=Math.ceil(high/step)*step
+ const lo=bounds?low:Math.floor(low/step)*step, hi=bounds?high:Math.ceil(high/step)*step
  const L=58,R=w-18,T=12,B=h-27
  const x=i=>L+(R-L)*i/last,y=v=>B-(v-lo)/(hi-lo)*(B-T)
  let out=''
- const ticks=Math.max(1,Math.floor((R-L)/100))
+ const ticks=Math.min(last,Math.max(1,Math.floor((R-L)/100)))
  for(let k=0;k<=ticks;k++){
   const j=Math.round(last*k/ticks),a=x(j)
   out+=`<path d="M${a} ${T}V${B}" stroke="#e2e7ed"/><text x="${a}" y="${B+17}" text-anchor="${k===0?'start':k===ticks?'end':'middle'}">${data[j][0]}</text>`
  }
- for(let v=lo;v<=hi+step/100;v+=step){
+ for(let v=Math.ceil(lo/step)*step;v<=hi+step/100;v+=step){
   const a=y(v)
   out+=`<path d="M${L} ${a}H${R}" stroke="${v===100&&!price?'#8494a7':'#dfe5eb'}"/><text x="${L-7}" y="${a+4}" text-anchor="end">${v.toFixed(Math.max(0,Math.min(5,1-Math.floor(Math.log10(step)))))}</text>`
  }
  out+=`<path stroke="#97a4b3" fill="none" d="M${L} ${T}V${B}H${R}"/>`
+ out+=`<defs><clipPath id="clip${svg.id}"><rect x="${L}" y="${T}" width="${R-L}" height="${B-T}"/></clipPath></defs><g clip-path="url(#clip${svg.id})">`
  palette.forEach((color,i)=>{
   const points=series.map((row,j)=>x(j).toFixed(2)+','+y(row[i]).toFixed(2)).join(' ')
   out+=`<polyline fill="none" stroke="${color}" stroke-width="1.45" points="${points}"/>`
  })
- svg.innerHTML=out+'<g id="crosshair'+svg.id+'"></g>'
+ svg.innerHTML=out+'<g id="crosshair'+svg.id+'"></g></g><rect hidden fill="#2867ac" fill-opacity=".13" stroke="#225b9b" stroke-dasharray="4 2"/>'
+ const box=svg.lastElementChild
+ box.style.display='none'
+ svg.setAttribute('aria-description','Drag to zoom. Double-click to reset.')
  function inspect(i){
   $(lab?'readout':'tip').textContent=data[i][0]
   amounts.forEach((b,k)=>b.textContent=money(series[i][k]))
@@ -366,14 +676,63 @@ function chart(){
    palette.map((color,k)=>`<circle cx="${x(i)}" cy="${y(series[i][k])}" r="3" stroke="white" fill="${color}"/>`).join('')
  }
  inspect(last)
- svg.onpointermove=e=>inspect(Math.max(0,Math.min(last,Math.round((e.clientX-svg.getBoundingClientRect().left-L)/(R-L)*last))))
- svg.onpointerleave=()=>inspect(last)
+ inspectors.push(inspect)
+ let drag=null
+ function point(event){
+  const rect=svg.getBoundingClientRect()
+  return {x:Math.max(L,Math.min(R,event.clientX-rect.left)),
+          y:Math.max(T,Math.min(B,event.clientY-rect.top))}
+ }
+ const indexAt=px=>Math.round((px-L)/(R-L)*last)
+ const valueAt=py=>lo+(B-py)/(B-T)*(hi-lo)
+ svg.onpointerdown=e=>{
+  if(e.button!==0||!e.isPrimary)return
+  drag=point(e)
+  svg.setPointerCapture(e.pointerId)
+ }
+ svg.onpointermove=e=>{
+  const pos=point(e)
+  inspectAll(indexAt(pos.x))
+  if(!drag)return
+  const height=Math.abs(pos.y-drag.y)
+  box.removeAttribute('hidden')
+  box.style.display=''
+  box.setAttribute('x',Math.min(drag.x,pos.x))
+  box.setAttribute('width',Math.abs(drag.x-pos.x))
+  box.setAttribute('y',height<8?T:Math.min(drag.y,pos.y))
+  box.setAttribute('height',height<8?B-T:height)
+ }
+ svg.onpointercancel=svg.onlostpointercapture=()=>{
+  drag=null
+  box.style.display='none'
+ }
+ svg.onpointerup=e=>{
+  if(!drag||!e.isPrimary)return
+  const from=drag,to=point(e)
+  drag=null
+  box.style.display='none'
+  if(Math.abs(from.x-to.x)<6)return
+  const offset=zoom?.first??0
+  const first=offset+indexAt(Math.min(from.x,to.x))
+  const end=offset+indexAt(Math.max(from.x,to.x))
+  if(first>=end)return
+  const next={first,last:end}
+  if(Math.abs(from.y-to.y)>=8){
+   next.pane=paneKey
+   next.low=valueAt(Math.max(from.y,to.y))
+   next.high=valueAt(Math.min(from.y,to.y))
+  }
+  zooms.set(zoomKey(),next)
+  chart()
+ }
+ svg.ondblclick=resetZoom
+ svg.onpointerleave=()=>{if(!drag)inspectAll(last)}
  const start=data[0][0],end=data[last][0]
  $('interval').textContent=start+' – '+end
  $('count').textContent=(price?data.length+' observations':last+' sessions')
 }
 const redraw=new ResizeObserver(chart)
-redraw.observe($('growth'))
+redraw.observe($('charts'))
 redraw.observe($('plot'))
 function view(lab){
  $('study').hidden=!lab
@@ -388,13 +747,15 @@ async function load(){
  if(busy||!$('cost').reportValidity())return
  busy=true
  for(const id of ['symbol','run','file','cost','import'])$(id).disabled=true
- const symbol=$('symbol').value.trim().toUpperCase(),bps=$('cost').value
+ const symbol=$('symbol').value,bps=$('cost').value
  $('interval').textContent=$('count').textContent=$('scope').textContent=''
  $('msg').textContent='Running backtest…'
  try{
  const d=await (await fetch('/api/research/',{method:'POST',headers:{'X-CSRFToken':'{{ csrf_token }}','Content-Type':'application/json'},body:JSON.stringify({symbol,bps,csv:upload})})).json()
  if(d.error)throw Error(d.error)
+ zooms.clear()
  rows=d.series
+ setCurrency(d.currency)
  showStudy(d.study,upload?$('file').files[0].name:symbol)
  $('scope').textContent=(d.price?'Saved quote '+money(d.price)+' · '+d.stamp+'   /   ':'')+'Last close '+money(d.close)+' · '+d.day
  $('msg').textContent=(upload?$('file').files[0].name:symbol)+' · '+d.status+' · '+Number(bps)/100+'% per side'+(d.gap?' · Quote newer than history. Forecast is historical.':'')
@@ -410,13 +771,21 @@ async function load(){
   for(const id of ['symbol','run','file','cost','import'])$(id).disabled=false
  }
 }
-$('run').onclick=load
 $('symbol').onchange=()=>{upload='';$('file').value='';load()}
-$('file').onchange=async()=>{upload=await $('file').files[0].text();load()}
+$('file').onchange=async()=>{
+ const file=$('file').files[0]
+ if(!file)return
+ searchBox.value=file.name
+ $('agentCSV').hidden=true
+ upload=await file.text()
+ load()
+}
 $('mode').onchange=chart
 </script>
 {% include "layout_switch.html" %}
 <script>
+searchBox.value=tickerOf($('symbol').value)
+$('agentYears').value=$('symbol').value.match(/\.(\d+)y$/)?.[1]||5
 load()
 </script>
 

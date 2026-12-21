@@ -131,7 +131,7 @@ th{font-weight:500;color:#9cabb8;font-size:13px}td:first-child,th:first-child{te
 <details open><summary>How the experiment works</summary><p>Ridge regression uses 1, 5, 10 and 20 session returns, intraday return and 20-session volatility. Training starts with 252 observations and expands every 21 sessions. The next-close estimate is scored against repeating the previous close. A separate open-to-close forecast triggers a long trade at the next open only when expected gains cover both fees. Exit at close. Idle cash earns zero. Buy and hold uses closing prices before costs. Dividends and taxes excluded. Missing bars can stretch the forecast horizon.</p></details></div></div>
 <p>{{ source }} CSV uploads are processed on the server in memory. Research only. CSV needs Date (YYYY-MM-DD), Open, Close.</p>
 <script>
-const $=id=>document.getElementById(id), money=x=>'₹'+x.toFixed(2), pct=x=>(100*x).toFixed(2)+'%',card=(a,b,c='')=>'<article><small>'+a+'</small><b>'+b+'</b><small>'+c+'</small></article>'
+const $=id=>document.getElementById(id), money=x=>currencySign+x.toFixed(2), pct=x=>(100*x).toFixed(2)+'%',card=(a,b,c='')=>'<article><small>'+a+'</small><b>'+b+'</b><small>'+c+'</small></article>'
 const labels=['Pullback','Pullback + ML','Buy & hold','Band rebound'], colors=['#ffbd75','#78edc0','#a5acff','#ff96c5']
 const maybe=v=>v==null?'—':pct(v)
 const keys=['rule','ml','hold','band']
@@ -146,6 +146,7 @@ strategy.value='band'
 function exportTrades(trades,key,bps){
  const header=['Strategy','CostBpsPerSide','SignalDate','BuyDate','BuyAt','BuyINR','SellDate','SellAt','SellINR',
                'Shares','FeesINR','NetProfitINR','NetReturnPct','BalanceBeforeINR','BalanceAfterINR','WhyBuy','WhySell']
+ if(currencySign==='$')header.forEach((name,i)=>header[i]=name.replace('INR','USD'))
  const lines=trades.map(t=>[key,bps,t.signal??'',t.entry,'Open',t.buy,t.exit,t.fill,t.sell,
                             t.quantity,t.fees,t.pnl,t.net*100,t.before,t.after,t.whyBuy,t.whySell])
  const csv=[header,...lines].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')
@@ -170,7 +171,7 @@ function tradeRow(t,number,open){
  <div class="reasons">
   <div><strong>Why we bought</strong>${t.whyBuy}</div>
   <div><strong>Why we sold</strong>${t.whySell}</div>
-  <small>${money(t.before)} → ${money(t.after)} &nbsp; · &nbsp; ${t.quantity.toFixed(5)} shares &nbsp; · &nbsp; ₹${t.fees.toFixed(4)} in fees included</small>
+  <small>${money(t.before)} → ${money(t.after)} &nbsp; · &nbsp; ${t.quantity.toFixed(5)} shares &nbsp; · &nbsp; ${currencySign}${t.fees.toFixed(4)} in fees included</small>
  </div></details>`
 }
 
@@ -183,7 +184,7 @@ function showTrades(s,stock){
  })
  const winners=trades.filter(t=>t.pnl>0).length, losses=trades.filter(t=>t.pnl<0).length
  $('tradeInfo').textContent=stock+' · '+trades.length+(trades.length===1?' trade':' trades')+
-   ' · '+winners+' won, '+losses+' lost · ₹100 → '+money(100*(1+result.total))+
+   ' · '+winners+' won, '+losses+' lost · '+currencySign+'100 → '+money(100*(1+result.total))+
    ' · Gains and losses include '+s.bps+' bps per side. Each trade reinvests the previous balance.'
  const header='<div class="tradeGrid tradeHead"><span>No.</span><span>Buy</span><span>Sell</span><span>Net P&L</span><span>Return</span><span>Balance</span><span>Details</span></div>'
  $('orders').innerHTML=trades.length ? header+trades.slice().reverse().map((t,j)=>tradeRow(t,trades.length-j,j===0)).join('') :
@@ -207,7 +208,7 @@ function showStudy(s,stock){
   return '<tr style="--line:'+colors[i]+'">'+[name,pct(v.total),pct(v.drawdown),v.sharpe?.toFixed(2)??'—',v.trades,maybe(v.win),maybe(v.avg),pct(v.exposure)].map(t=>'<td>'+t+'</td>').join('')+'</tr>'
  }).join('')
  const r=s.random
- $('chance').textContent=r?'The model kept '+s.ml.trades+' of '+s.rule.trades+' trades and beat '+(r.beat*100).toFixed(1)+'% of 1,000 random selections of the same size. Random median '+pct(r.median)+' · middle 90% from '+pct(r.low)+' to '+pct(r.high)+'.':!s.rule.trades?'No pullbacks qualified.':!s.ml.trades?'ML skipped all '+s.rule.trades+' pullbacks. No forecast cleared trading costs, so the full ₹100 stayed in cash.':'ML kept every pullback. There are no skipped trades to compare.'
+ $('chance').textContent=r?'The model kept '+s.ml.trades+' of '+s.rule.trades+' trades and beat '+(r.beat*100).toFixed(1)+'% of 1,000 random selections of the same size. Random median '+pct(r.median)+' · middle 90% from '+pct(r.low)+' to '+pct(r.high)+'.':!s.rule.trades?'No pullbacks qualified.':!s.ml.trades?'ML skipped all '+s.rule.trades+' pullbacks. No forecast cleared trading costs, so the full '+currencySign+'100 stayed in cash.':'ML kept every pullback. There are no skipped trades to compare.'
  $('key').innerHTML=labels.map((t,i)=>'<button style="color:'+colors[i]+'" aria-label="View '+t+' trades">━ '+t+'</button>').join('')
  function choose(i){
   strategy.selectedIndex=i
@@ -271,12 +272,13 @@ async function load(){
  if(busy||!$('cost').reportValidity())return
  busy=true
  for(const id of ['symbol','run','file','cost'])$(id).disabled=true
- const symbol=$('symbol').value.trim().toUpperCase(),bps=$('cost').value
+ const symbol=$('symbol').value,bps=$('cost').value
  $('msg').textContent='Checking data…'
  try{
  const d=await (await fetch('/api/research/',{method:'POST',headers:{'X-CSRFToken':'{{ csrf_token }}','Content-Type':'application/json'},body:JSON.stringify({symbol,bps,csv:upload})})).json()
  if(d.error)throw Error(d.error)
  rows=d.series
+ setCurrency(d.currency)
  showStudy(d.study,upload?$('file').files[0].name:symbol)
  $('scope').textContent=(d.price?'Saved quote '+money(d.price)+' · '+d.stamp+'   /   ':'')+'Last daily close '+money(d.close)+' · '+d.day
  $('msg').textContent=(upload?$('file').files[0].name:symbol)+' · '+d.status+' · '+bps+' bps per side'+(d.gap?' · Quote newer than history. Forecast is historical.':'')
